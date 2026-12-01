@@ -55,6 +55,7 @@ js/app.js           画面の描画と操作
 js/logic.js         判定ロジック（window.MHWLogic）
 data/data.js        データ（window.MHW_DATA）※唯一のデータ正本
 images/             環境アイコン（豊穣期・荒廃期・異常気象）
+images/items/       アイテム画像（品目名.png。data.js の image で指定）
 tests/logic.test.js 判定ロジックのテスト（Node.js とブラウザ（tests/test.html）共通）
 tests/test.html     判定ロジックのテストをブラウザで実行するページ
 README.md           この説明

@@ -219,10 +219,22 @@ h2 {
 
 .item-label {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 8px;
   padding: 6px 2px;
   cursor: pointer;
+}
+
+.item-label input.item-check {
+  margin-top: 0;
+}
+
+/* アイテム画像（画像が無い品目は同じ幅の空欄） */
+.item-img {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  flex: 0 0 auto;
 }
 
 .item-label input,

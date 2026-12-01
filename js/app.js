@@ -146,6 +146,19 @@
     return img;
   }
 
+  // アイテム画像。画像が無い品目は同じ幅の空欄にして名前の位置をそろえる
+  function buildItemImage(item) {
+    if (!item.image) return el('span', 'item-img item-img-none');
+    var img = document.createElement('img');
+    img.className = 'item-img';
+    img.src = item.image;
+    img.alt = '';
+    img.width = 32;
+    img.height = 32;
+    img.loading = 'lazy';
+    return img;
+  }
+
   function buildStarsLine(field, item) {
     var line = el('div', 'item-stars');
     data.environments.forEach(function (env) {
@@ -199,6 +212,7 @@
         body.appendChild(buildStarsLine(field, item));
 
         label.appendChild(input);
+        label.appendChild(buildItemImage(item));
         label.appendChild(body);
         setCheckedClass(input);
         li.appendChild(label);
