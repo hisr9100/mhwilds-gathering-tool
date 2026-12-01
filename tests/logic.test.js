@@ -54,6 +54,10 @@
     eq(DATA.wyveriaEnvNames, { '豊穣期': '竜の静寂', '荒廃期': '竜のまどろみ', '異常気象': '竜の目覚め' });
   });
 
+  test('data: npcs (各フィールドの採集人)', function () {
+    eq(DATA.npcs, { '隔ての砂原': 'ムタバ', '緋の森': 'モモムックリ', '油涌き谷': 'サバル', '氷霧の断崖': 'アパル', '竜都の跡形': 'ライシャ' });
+  });
+
   // ---------- 基本関数 ----------
   test('WYVERIA_FIELD', function () { eq(L.WYVERIA_FIELD, RYU); });
   test('itemKey', function () { eq(K(SUNA, '薬草'), '隔ての砂原::薬草'); });

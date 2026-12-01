@@ -187,7 +187,8 @@
     clear(root);
     data.fields.forEach(function (field, fieldIndex) {
       var block = el('fieldset', 'field-block');
-      var legend = el('legend', 'field-title', field);
+      var npc = data.npcs && data.npcs[field];
+      var legend = el('legend', 'field-title', npc ? field + '(' + npc + ')' : field);
       if (FIELD_COLORS[field]) legend.style.color = FIELD_COLORS[field];
       block.appendChild(legend);
 
