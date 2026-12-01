@@ -1,0 +1,368 @@
+/*
+ * 採集アイテム検索ツール ロジックのテスト（依存なし）
+ * Node:     node tests/logic.test.js
+ * ブラウザ: tests/test.html を開く（window.MHW_DATA / window.MHWLogic を使用）
+ */
+(function () {
+  'use strict';
+
+  var isNode = (typeof module !== 'undefined' && module.exports && typeof require === 'function');
+  var DATA, L;
+  if (isNode) {
+    DATA = require('../data/data.js');
+    L = require('../js/logic.js');
+  } else {
+    DATA = window.MHW_DATA;
+    L = window.MHWLogic;
+  }
+
+  var tests = [];
+  function test(name, fn) { tests.push({ name: name, fn: fn }); }
+
+  function eq(actual, expected, msg) {
+    var a = JSON.stringify(actual), e = JSON.stringify(expected);
+    if (a !== e) {
+      throw new Error((msg ? msg + ': ' : '') + 'expected ' + e + ' but got ' + a);
+    }
+  }
+  function ok(cond, msg) { if (!cond) { throw new Error(msg || 'assertion failed'); } }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function indexes(list) { return list.map(function (r) { return r.index; }); }
+
+  var SUNA = '隔ての砂原', AKA = '緋の森', ABURA = '油涌き谷', HYO = '氷霧の断崖', RYU = '竜都の跡形';
+  var HOU = '豊穣期', KOU = '荒廃期', IJO = '異常気象';
+  var K = L.itemKey;
+
+  // ---------- データ整合 ----------
+  test('data: fields は5件', function () {
+    eq(DATA.fields, [SUNA, AKA, ABURA, HYO, RYU]);
+  });
+  test('data: restPatterns は12件で、各 result に5フィールドある', function () {
+    eq(DATA.restPatterns.length, 12);
+    DATA.restPatterns.forEach(function (p, i) {
+      DATA.fields.forEach(function (f) {
+        ok(Array.isArray(p.result[f]) && p.result[f].length === 2, 'pattern ' + i + ' に ' + f + ' がない');
+        ok(DATA.environments.indexOf(p.result[f][0]) >= 0, 'pattern ' + i + ' ' + f + ' の環境が不正');
+        ok(typeof p.result[f][1] === 'number', 'pattern ' + i + ' ' + f + ' の分が数値でない');
+      });
+    });
+  });
+  test('data: 竜都の跡形での休憩パターンは含まれない', function () {
+    DATA.restPatterns.forEach(function (p) { ok(p.restField !== RYU); });
+  });
+  test('data: wyveriaEnvNames', function () {
+    eq(DATA.wyveriaEnvNames, { '豊穣期': '竜の静寂', '荒廃期': '竜のまどろみ', '異常気象': '竜の目覚め' });
+  });
+
+  // ---------- 基本関数 ----------
+  test('WYVERIA_FIELD', function () { eq(L.WYVERIA_FIELD, RYU); });
+  test('itemKey', function () { eq(K(SUNA, '薬草'), '隔ての砂原::薬草'); });
+  test('parseItemKey: 通常', function () { eq(L.parseItemKey('隔ての砂原::薬草'), { field: SUNA, name: '薬草' }); });
+  test('parseItemKey: 最初の :: で分割', function () { eq(L.parseItemKey('a::b::c'), { field: 'a', name: 'b::c' }); });
+  test('parseItemKey: itemKey との往復', function () {
+    DATA.fields.forEach(function (f) {
+      DATA.items[f].forEach(function (it) { eq(L.parseItemKey(K(f, it.name)), { field: f, name: it.name }); });
+    });
+  });
+  test('starValue', function () {
+    eq(L.starValue(3), 3); eq(L.starValue(0.5), 0.5); eq(L.starValue(0), 0);
+    eq(L.starValue(null), 0); eq(L.starValue(undefined), 0);
+    eq(L.starValue('3'), 0); eq(L.starValue(NaN), 0); eq(L.starValue({}), 0);
+  });
+  test('formatStars', function () {
+    eq(L.formatStars(0.5), '★½'); eq(L.formatStars(1), '★1'); eq(L.formatStars(2), '★2'); eq(L.formatStars(3), '★3');
+    eq(L.formatStars(null), '不明'); eq(L.formatStars(undefined), '不明');
+  });
+  test('envLabel: 竜都の跡形は別名つき（全角括弧）', function () {
+    eq(L.envLabel(DATA, RYU, HOU), '豊穣期（竜の静寂）');
+    eq(L.envLabel(DATA, RYU, KOU), '荒廃期（竜のまどろみ）');
+    eq(L.envLabel(DATA, RYU, IJO), '異常気象（竜の目覚め）');
+  });
+  test('envLabel: 竜都以外は env のまま', function () {
+    [SUNA, AKA, ABURA, HYO].forEach(function (f) {
+      DATA.environments.forEach(function (e) { eq(L.envLabel(DATA, f, e), e); });
+    });
+  });
+
+  // ---------- getRestPatterns ----------
+  test('getRestPatterns: 12件・index が元の位置', function () {
+    var r = L.getRestPatterns(DATA);
+    eq(r.length, 12);
+    eq(indexes(r), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+    r.forEach(function (p, i) { eq(p.restField, DATA.restPatterns[i].restField); eq(p.env, DATA.restPatterns[i].env); });
+  });
+  test('getRestPatterns: 元データを破壊せずコピーを返す', function () {
+    var before = JSON.stringify(DATA);
+    var r = L.getRestPatterns(DATA);
+    ok(r[0] !== DATA.restPatterns[0], 'コピーでない');
+    ok(!('index' in DATA.restPatterns[0]), '元に index が付いた');
+    eq(JSON.stringify(DATA), before);
+  });
+  test('getRestPatterns: 竜都休憩を追加しても除外され元 index を保つ', function () {
+    var d = clone(DATA);
+    d.restPatterns.unshift({ restField: RYU, env: HOU, result: clone(DATA.restPatterns[0].result) });
+    d.restPatterns.push({ restField: RYU, env: KOU, result: clone(DATA.restPatterns[0].result) });
+    var r = L.getRestPatterns(d);
+    eq(r.length, 12);
+    eq(indexes(r), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    r.forEach(function (p) { ok(p.restField !== RYU); });
+  });
+
+  // ---------- evaluatePatterns: 12通り ----------
+  test('evaluate: 12通り（restField+env の組が12種類）', function () {
+    var r = L.evaluatePatterns(DATA, [K(SUNA, '薬草')], []);
+    eq(r.length, 12);
+    var set = {};
+    r.forEach(function (p) { set[p.restField + '/' + p.env] = true; });
+    eq(Object.keys(set).length, 12);
+    [SUNA, AKA, ABURA, HYO].forEach(function (f) {
+      DATA.environments.forEach(function (e) { ok(set[f + '/' + e], f + '/' + e + ' がない'); });
+    });
+  });
+  test('evaluate: 竜都休憩パターンを追加しても結果に含まれず12件', function () {
+    var d = clone(DATA);
+    d.restPatterns.push({ restField: RYU, env: HOU, result: clone(DATA.restPatterns[0].result) });
+    d.restPatterns.push({ restField: RYU, env: KOU, result: clone(DATA.restPatterns[1].result) });
+    d.restPatterns.push({ restField: RYU, env: IJO, result: clone(DATA.restPatterns[2].result) });
+    var r = L.evaluatePatterns(d, [K(SUNA, '薬草')], [K(SUNA, '薬草')]);
+    eq(r.length, 12);
+    r.forEach(function (p) { ok(p.restField !== RYU, '竜都休憩が含まれた'); ok(p.index < 12); });
+  });
+
+  // ---------- 並び順（手計算） ----------
+  // 砂原::薬草 = 豊3/荒2/異1, 緋の森::ハチミツ = 3/3/3, 油涌き谷::ハチミツ = 豊1/荒2/異0.5
+  // 各 restPattern(index) の環境: 砂原 = [豊,荒,異,荒,異,荒,豊,荒,豊,荒,豊,荒]
+  //                             油涌き谷 = [荒,豊,荒,荒,荒,豊,豊,荒,異,荒,異,荒]
+  test('並び順A: 優先=砂原薬草, 選択に緋の森ハチミツ追加（第1キー）', function () {
+    var sel = [K(SUNA, '薬草'), K(AKA, 'ハチミツ')];
+    var r = L.evaluatePatterns(DATA, sel, [K(SUNA, '薬草')]);
+    eq(indexes(r), [0, 6, 8, 10, 1, 3, 5, 7, 9, 11, 2, 4]);
+    eq(r.map(function (p) { return p.priorityScore; }), [3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 1, 1]);
+    eq(r.map(function (p) { return p.totalScore; }), [6, 6, 6, 6, 5, 5, 5, 5, 5, 5, 4, 4]);
+    eq(r[0].index, 0);
+    eq(r[0].restField, SUNA); eq(r[0].env, HOU);
+  });
+  test('並び順B: 優先=砂原薬草, 非優先=油涌き谷ハチミツ（第1キー優先→第2キー→index）', function () {
+    var sel = [K(SUNA, '薬草'), K(ABURA, 'ハチミツ')];
+    var r = L.evaluatePatterns(DATA, sel, [K(SUNA, '薬草')]);
+    // 優先3: idx0(合計5), idx6(4), idx8(3.5), idx10(3.5) / 優先2: idx3,7,9,11(4), idx1,5(3) / 優先1: idx2,4(3)
+    eq(indexes(r), [0, 6, 8, 10, 3, 7, 9, 11, 1, 5, 2, 4]);
+    eq(r.map(function (p) { return p.priorityScore; }), [3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 1, 1]);
+    eq(r.map(function (p) { return p.totalScore; }), [5, 4, 3.5, 3.5, 4, 4, 4, 4, 3, 3, 3, 3]);
+    // 第1キー優先の確認: idx10(合計3.5, 優先3) が idx3(合計4, 優先2) より上
+    ok(indexes(r).indexOf(10) < indexes(r).indexOf(3));
+  });
+  test('並び順D: 優先未選択でも第2キー（全体★合計）で並ぶ', function () {
+    var sel = [K(SUNA, '薬草'), K(ABURA, 'ハチミツ')];
+    var r = L.evaluatePatterns(DATA, sel, []);
+    eq(indexes(r), [0, 3, 6, 7, 9, 11, 8, 10, 1, 2, 4, 5]);
+    eq(r.map(function (p) { return p.totalScore; }), [5, 4, 4, 4, 4, 4, 3.5, 3.5, 3, 3, 3, 3]);
+    r.forEach(function (p) { eq(p.priorityScore, 0); });
+  });
+  test('並び順: priority が null/undefined でも第2キーで並ぶ', function () {
+    var sel = [K(SUNA, '薬草'), K(ABURA, 'ハチミツ')];
+    eq(indexes(L.evaluatePatterns(DATA, sel)), [0, 3, 6, 7, 9, 11, 8, 10, 1, 2, 4, 5]);
+    eq(indexes(L.evaluatePatterns(DATA, sel, null)), [0, 3, 6, 7, 9, 11, 8, 10, 1, 2, 4, 5]);
+  });
+  test('rank は1..12の連番', function () {
+    var r = L.evaluatePatterns(DATA, [K(SUNA, '薬草'), K(ABURA, 'ハチミツ')], [K(SUNA, '薬草')]);
+    eq(r.map(function (p) { return p.rank; }), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+  });
+
+  // ---------- 詳細内容 ----------
+  test('詳細: パターン0（砂原・豊穣期）の各フィールド', function () {
+    var sel = [K(SUNA, '薬草'), K(AKA, 'ハチミツ')];
+    var r = L.evaluatePatterns(DATA, sel, [K(SUNA, '薬草')]);
+    var p = r[0];
+    eq(p.index, 0); eq(p.rank, 1);
+    eq(p.restEnvLabel, HOU);
+    eq(p.priorityScore, 3); eq(p.totalScore, 6);
+    eq(p.fields.map(function (f) { return f.field; }), DATA.fields);
+    eq(p.fields.map(function (f) { return f.env; }), [HOU, KOU, KOU, HOU, KOU]);
+    eq(p.fields.map(function (f) { return f.minutes; }), [70, 90, 10, 30, 50]);
+    eq(p.fields.map(function (f) { return f.envLabel; }), [HOU, KOU, KOU, HOU, '荒廃期（竜のまどろみ）']);
+    eq(p.fields[0].items, [{ key: K(SUNA, '薬草'), name: '薬草', en: 'Herb', stars: 3, starsText: '★3', unconfirmed: false, priority: true }]);
+    eq(p.fields[1].items, [{ key: K(AKA, 'ハチミツ'), name: 'ハチミツ', en: 'Honey', stars: 3, starsText: '★3', unconfirmed: false, priority: false }]);
+    eq(p.fields[2].items, []); eq(p.fields[3].items, []); eq(p.fields[4].items, []);
+  });
+  test('詳細: ★½ の表示（砂原ハチミツ 異常気象=0.5, パターン2）', function () {
+    var r = L.evaluatePatterns(DATA, [K(SUNA, 'ハチミツ')], [K(SUNA, 'ハチミツ')]);
+    var p = r.filter(function (x) { return x.index === 2; })[0];
+    eq(p.fields[0].env, IJO);
+    eq(p.fields[0].items[0].stars, 0.5);
+    eq(p.fields[0].items[0].starsText, '★½');
+    eq(p.priorityScore, 0.5);
+  });
+  test('詳細: restEnvLabel は竜都以外の休憩では env のまま、全パターンで一致', function () {
+    var r = L.evaluatePatterns(DATA, [], []);
+    r.forEach(function (p) { eq(p.restEnvLabel, p.env); });
+  });
+  test('詳細: 竜都フィールドの envLabel（パターン1は異常気象）', function () {
+    var r = L.evaluatePatterns(DATA, [], []);
+    var p = r.filter(function (x) { return x.index === 1; })[0];
+    eq(p.fields[4].env, IJO);
+    eq(p.fields[4].envLabel, '異常気象（竜の目覚め）');
+    eq(p.fields[4].minutes, 10);
+    var q = r.filter(function (x) { return x.index === 3; })[0];
+    eq(q.fields[4].envLabel, '豊穣期（竜の静寂）');
+    eq(q.fields[0].envLabel, KOU);
+  });
+  test('詳細: unconfirmed（油涌き谷::火薬草）が true', function () {
+    var r = L.evaluatePatterns(DATA, [K(ABURA, '火薬草'), K(SUNA, '火薬草')], []);
+    r[0].fields[2].items.forEach(function (i) { eq(i.unconfirmed, true); });
+    r[0].fields[0].items.forEach(function (i) { eq(i.unconfirmed, false); });
+  });
+
+  // ---------- null 扱い ----------
+  test('null: 竜都::マンドラゴラは starsText=不明・unconfirmed=true・スコア0', function () {
+    var key = K(RYU, 'マンドラゴラ');
+    var r = L.evaluatePatterns(DATA, [key], [key]);
+    eq(r.length, 12);
+    r.forEach(function (p) {
+      var it = p.fields[4].items[0];
+      eq(it.stars, null); eq(it.starsText, '不明'); eq(it.unconfirmed, true); eq(it.priority, true);
+      eq(p.priorityScore, 0); eq(p.totalScore, 0);
+    });
+    eq(indexes(r), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+  });
+  test('null: マンドラゴラは0として他品目と合算される', function () {
+    // 緋の森::ハチミツ は常に3 → 合計は常に3
+    var r = L.evaluatePatterns(DATA, [K(RYU, 'マンドラゴラ'), K(AKA, 'ハチミツ')], []);
+    r.forEach(function (p) { eq(p.totalScore, 3); });
+  });
+
+  // ---------- 選択の扱い ----------
+  test('priority が selected 外なら無視される', function () {
+    var sel = [K(SUNA, '薬草')];
+    var r = L.evaluatePatterns(DATA, sel, [K(AKA, 'ハチミツ')]);
+    r.forEach(function (p) { eq(p.priorityScore, 0); });
+    eq(indexes(r), [0, 6, 8, 10, 1, 3, 5, 7, 9, 11, 2, 4]);
+    r.forEach(function (p) { p.fields.forEach(function (f) { f.items.forEach(function (i) { eq(i.priority, false); }); }); });
+  });
+  test('存在しないキーは無視される', function () {
+    var sel = [K(SUNA, '薬草'), K(SUNA, '存在しない'), 'foo', '', K('未知', '薬草')];
+    var r = L.evaluatePatterns(DATA, sel, ['foo', K(SUNA, '存在しない')]);
+    var base = L.evaluatePatterns(DATA, [K(SUNA, '薬草')], []);
+    eq(r, base);
+    eq(r.length, 12);
+  });
+  test('重複キーは1回だけ数える', function () {
+    var a = L.evaluatePatterns(DATA, [K(SUNA, '薬草'), K(SUNA, '薬草'), K(SUNA, '薬草')], [K(SUNA, '薬草'), K(SUNA, '薬草')]);
+    var b = L.evaluatePatterns(DATA, [K(SUNA, '薬草')], [K(SUNA, '薬草')]);
+    eq(a, b);
+    eq(a[0].totalScore, 3); eq(a[0].priorityScore, 3);
+    eq(a[0].fields[0].items.length, 1);
+  });
+  test('Set 入力でも配列と同じ結果', function () {
+    var sel = [K(SUNA, '薬草'), K(ABURA, 'ハチミツ')];
+    var pri = [K(SUNA, '薬草')];
+    var a = L.evaluatePatterns(DATA, sel, pri);
+    var b = L.evaluatePatterns(DATA, new Set(sel), new Set(pri));
+    var c = L.evaluatePatterns(DATA, new Set(sel), pri);
+    eq(b, a); eq(c, a);
+  });
+  test('同名品目は別フィールドで別キー（ハチミツ）', function () {
+    var r = L.evaluatePatterns(DATA, [K(SUNA, 'ハチミツ'), K(RYU, 'ハチミツ')], []);
+    // パターン0: 砂原豊3 + 竜都荒3 = 6
+    var p0 = r.filter(function (x) { return x.index === 0; })[0];
+    eq(p0.totalScore, 6);
+    eq(p0.fields[0].items.length, 1); eq(p0.fields[4].items.length, 1);
+  });
+  test('選択0件: 12件・全スコア0・index順・rank連番', function () {
+    var r = L.evaluatePatterns(DATA, [], []);
+    eq(r.length, 12);
+    eq(indexes(r), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+    eq(r.map(function (p) { return p.rank; }), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    r.forEach(function (p) {
+      eq(p.priorityScore, 0); eq(p.totalScore, 0);
+      eq(p.fields.length, 5);
+      p.fields.forEach(function (f) { eq(f.items, []); });
+    });
+  });
+  test('選択0件: 引数省略でも12件', function () {
+    eq(L.evaluatePatterns(DATA).length, 12);
+  });
+  test('fields は data.fields 順の5件', function () {
+    var r = L.evaluatePatterns(DATA, [K(RYU, 'ハチミツ'), K(SUNA, '薬草')], []);
+    r.forEach(function (p) { eq(p.fields.map(function (f) { return f.field; }), DATA.fields); });
+  });
+  test('品目は data の並び順で fields[].items に入る', function () {
+    var r = L.evaluatePatterns(DATA, [K(SUNA, 'ネムリ草'), K(SUNA, '薬草'), K(SUNA, 'ハチミツ')], []);
+    eq(r[0].fields[0].items.map(function (i) { return i.name; }), ['薬草', 'ハチミツ', 'ネムリ草']);
+  });
+
+  // ---------- sanitizeSelection ----------
+  test('sanitizeSelection: 順序は data.fields→items 順', function () {
+    var s = L.sanitizeSelection(DATA, [K(RYU, 'ハチミツ'), K(AKA, 'ハチミツ'), K(SUNA, 'ネムリ草'), K(SUNA, '薬草')], []);
+    eq(s.selected, [K(SUNA, '薬草'), K(SUNA, 'ネムリ草'), K(AKA, 'ハチミツ'), K(RYU, 'ハチミツ')]);
+    eq(s.priority, []);
+  });
+  test('sanitizeSelection: 存在しないキー・重複を除去', function () {
+    var s = L.sanitizeSelection(DATA, [K(SUNA, '薬草'), 'bad', K(SUNA, '薬草'), K(SUNA, 'なし')], [K(SUNA, '薬草'), K(SUNA, '薬草'), 'bad']);
+    eq(s, { selected: [K(SUNA, '薬草')], priority: [K(SUNA, '薬草')] });
+  });
+  test('sanitizeSelection: priority は selected 内のみ・順序は data 順', function () {
+    var s = L.sanitizeSelection(DATA, [K(AKA, 'ハチミツ'), K(SUNA, '薬草')], [K(AKA, 'ハチミツ'), K(HYO, 'ハチミツ'), K(SUNA, '薬草')]);
+    eq(s.selected, [K(SUNA, '薬草'), K(AKA, 'ハチミツ')]);
+    eq(s.priority, [K(SUNA, '薬草'), K(AKA, 'ハチミツ')]);
+  });
+  test('sanitizeSelection: Set 入力・空入力', function () {
+    var s = L.sanitizeSelection(DATA, new Set([K(AKA, 'ハチミツ'), K(SUNA, '薬草')]), new Set([K(AKA, 'ハチミツ')]));
+    eq(s, { selected: [K(SUNA, '薬草'), K(AKA, 'ハチミツ')], priority: [K(AKA, 'ハチミツ')] });
+    eq(L.sanitizeSelection(DATA, [], []), { selected: [], priority: [] });
+    eq(L.sanitizeSelection(DATA, null, undefined), { selected: [], priority: [] });
+  });
+
+  // ---------- 非破壊 ----------
+  test('入力データ・引数配列を破壊しない', function () {
+    var data = clone(DATA);
+    var sel = [K(RYU, 'マンドラゴラ'), K(SUNA, '薬草'), K(SUNA, '薬草'), 'bad'];
+    var pri = [K(SUNA, '薬草'), K(AKA, 'ハチミツ')];
+    var selSet = new Set(sel), priSet = new Set(pri);
+    var d0 = JSON.stringify(data), s0 = JSON.stringify(sel), p0 = JSON.stringify(pri);
+    var ss0 = JSON.stringify(Array.from(selSet)), ps0 = JSON.stringify(Array.from(priSet));
+    L.getRestPatterns(data);
+    L.evaluatePatterns(data, sel, pri);
+    L.evaluatePatterns(data, selSet, priSet);
+    L.sanitizeSelection(data, sel, pri);
+    L.sanitizeSelection(data, selSet, priSet);
+    eq(JSON.stringify(data), d0, 'data');
+    eq(JSON.stringify(sel), s0, 'selected');
+    eq(JSON.stringify(pri), p0, 'priority');
+    eq(JSON.stringify(Array.from(selSet)), ss0, 'selected set');
+    eq(JSON.stringify(Array.from(priSet)), ps0, 'priority set');
+  });
+  test('結果を書き換えても元データに影響しない', function () {
+    var before = JSON.stringify(DATA);
+    var r = L.evaluatePatterns(DATA, [K(SUNA, '薬草')], []);
+    r[0].fields[0].items[0].name = 'X';
+    r[0].fields[0].minutes = -1;
+    eq(JSON.stringify(DATA), before);
+    eq(L.evaluatePatterns(DATA, [K(SUNA, '薬草')], [])[0].fields[0].items[0].name, '薬草');
+  });
+
+  // ---------- 実行 ----------
+  var lines = [];
+  var passed = 0, failed = 0;
+  tests.forEach(function (t) {
+    try {
+      t.fn();
+      passed += 1;
+      lines.push('PASS: ' + t.name);
+    } catch (e) {
+      failed += 1;
+      lines.push('FAIL: ' + t.name + '\n      ' + (e && e.message ? e.message : e));
+    }
+  });
+  lines.push('RESULT: ' + passed + ' passed, ' + failed + ' failed');
+  var text = lines.join('\n');
+
+  if (isNode) {
+    console.log(text);
+    if (failed > 0) { process.exitCode = 1; }
+  } else {
+    var el = document.getElementById('results');
+    if (el) { el.textContent = text; }
+    else { document.body.appendChild(document.createTextNode(text)); }
+  }
+})();

@@ -1,0 +1,555 @@
+/*
+ * 採集アイテム検索ツール 画面処理
+ * 依存: window.MHW_DATA（data/data.js）, window.MHWLogic（js/logic.js）
+ * 判定ロジックは MHWLogic に任せ、ここでは画面の描画と操作だけを扱う。
+ * データ由来の文字列は textContent / createElement で挿入する（innerHTML は使わない）。
+ */
+(function () {
+  'use strict';
+
+  var STORAGE_KEY = 'mhwilds-gathering-tool:v1';
+
+  var data = null;
+  var logic = null;
+
+  // 選択状態（キーは MHWLogic.itemKey(field, name) 形式）
+  var selected = [];
+  var priority = [];
+  // 実行済みかどうか（実行後に選択が変わったら再実行を案内する）
+  var hasRun = false;
+
+  var els = {};
+
+  // ---------- 小さなユーティリティ ----------
+
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+  }
+
+  function contains(arr, value) {
+    return arr.indexOf(value) !== -1;
+  }
+
+  function sameList(a, b) {
+    if (a.length !== b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] !== b[i]) return false;
+    }
+    return true;
+  }
+
+  // チェック状態の強調用クラス（:has() 非対応ブラウザ向けに JS で付け外しする）
+  function setCheckedClass(input) {
+    var label = input.parentNode;
+    if (!label || !label.classList) return;
+    if (input.checked) {
+      label.classList.add('is-checked');
+    } else {
+      label.classList.remove('is-checked');
+    }
+  }
+
+  // data-key が一致する input を探す（キーに記号が入っても安全なように属性値を直接比較する）
+  function findInputByKey(root, selector, key) {
+    var inputs = root.querySelectorAll(selector);
+    for (var i = 0; i < inputs.length; i++) {
+      if (inputs[i].getAttribute('data-key') === key) return inputs[i];
+    }
+    return null;
+  }
+
+  function formatScore(v) {
+    var n = Number(v) || 0;
+    return String(Math.round(n * 100) / 100);
+  }
+
+  // データの並び順（フィールド順→品目順）でキーを並べ直す
+  function sortByDataOrder(keys) {
+    var order = [];
+    data.fields.forEach(function (field) {
+      (data.items[field] || []).forEach(function (item) {
+        var key = logic.itemKey(field, item.name);
+        if (contains(keys, key)) order.push(key);
+      });
+    });
+    return order;
+  }
+
+  function findItem(key) {
+    var parsed = logic.parseItemKey(key);
+    if (!parsed) return null;
+    var list = data.items[parsed.field] || [];
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].name === parsed.name) {
+        return { field: parsed.field, item: list[i] };
+      }
+    }
+    return null;
+  }
+
+  function showError(message) {
+    if (!els.error) els.error = document.getElementById('app-error');
+    if (!els.error) return;
+    els.error.textContent = message;
+    els.error.hidden = false;
+  }
+
+  // ---------- localStorage ----------
+
+  function saveState() {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        selected: selected,
+        priority: priority
+      }));
+    } catch (e) {
+      // localStorage が使えない環境（file:// の一部ブラウザ等）では保存しない
+    }
+  }
+
+  function loadState() {
+    var raw = null;
+    try {
+      raw = window.localStorage.getItem(STORAGE_KEY);
+    } catch (e) {
+      return;
+    }
+    if (!raw) return;
+    try {
+      var saved = JSON.parse(raw);
+      var sel = saved && Array.isArray(saved.selected) ? saved.selected : [];
+      var pri = saved && Array.isArray(saved.priority) ? saved.priority : [];
+      var clean = logic.sanitizeSelection(data, sel, pri);
+      selected = sortByDataOrder(clean.selected || []);
+      priority = sortByDataOrder(clean.priority || []);
+    } catch (e) {
+      selected = [];
+      priority = [];
+    }
+  }
+
+  // ---------- ① 採集アイテム選択 ----------
+
+  function buildStarsLine(field, item) {
+    var line = el('div', 'item-stars');
+    data.environments.forEach(function (env) {
+      var label = logic.envLabel(data, field, env);
+      var value = item.stars ? item.stars[env] : null;
+      var chip = el('span', 'star-chip');
+      chip.appendChild(el('span', 'star-env', label));
+      chip.appendChild(el('span', 'star-val' + (value === null || value === undefined ? ' is-unknown' : ''), logic.formatStars(value === undefined ? null : value)));
+      chip.title = label + '：' + logic.formatStars(value === undefined ? null : value);
+      line.appendChild(chip);
+    });
+    return line;
+  }
+
+  function renderItemSelect() {
+    var root = els.itemSelect;
+    clear(root);
+    data.fields.forEach(function (field) {
+      var block = el('fieldset', 'field-block');
+      var legend = el('legend', 'field-title', field);
+      block.appendChild(legend);
+
+      var actions = el('div', 'field-actions');
+      var allBtn = el('button', 'btn btn-small btn-secondary', '全選択');
+      allBtn.type = 'button';
+      allBtn.setAttribute('aria-label', field + 'をすべて選択');
+      allBtn.addEventListener('click', function () { setFieldSelection(field, true); });
+      var noneBtn = el('button', 'btn btn-small btn-secondary', '解除');
+      noneBtn.type = 'button';
+      noneBtn.setAttribute('aria-label', field + 'の選択を解除');
+      noneBtn.addEventListener('click', function () { setFieldSelection(field, false); });
+      actions.appendChild(allBtn);
+      actions.appendChild(noneBtn);
+      block.appendChild(actions);
+
+      var list = el('ul', 'item-list');
+      (data.items[field] || []).forEach(function (item) {
+        var key = logic.itemKey(field, item.name);
+        var li = el('li', 'item-row');
+        var label = el('label', 'item-label');
+        var input = document.createElement('input');
+        input.type = 'checkbox';
+        input.className = 'item-check';
+        input.value = key;
+        input.setAttribute('data-key', key);
+        input.checked = contains(selected, key);
+        input.addEventListener('change', onItemChange);
+
+        var body = el('span', 'item-body');
+        var nameLine = el('span', 'item-name-line');
+        nameLine.appendChild(el('span', 'item-name', item.name));
+        if (item.en) nameLine.appendChild(el('span', 'item-en', item.en));
+        if (item.unconfirmed) nameLine.appendChild(el('span', 'badge badge-warn', '要確認'));
+        body.appendChild(nameLine);
+        body.appendChild(buildStarsLine(field, item));
+
+        label.appendChild(input);
+        label.appendChild(body);
+        setCheckedClass(input);
+        li.appendChild(label);
+        list.appendChild(li);
+      });
+      block.appendChild(list);
+      root.appendChild(block);
+    });
+  }
+
+  function syncItemChecks() {
+    var inputs = els.itemSelect.querySelectorAll('input.item-check');
+    for (var i = 0; i < inputs.length; i++) {
+      inputs[i].checked = contains(selected, inputs[i].getAttribute('data-key'));
+      setCheckedClass(inputs[i]);
+    }
+  }
+
+  function onItemChange(ev) {
+    var key = ev.target.getAttribute('data-key');
+    var next = selected.filter(function (k) { return k !== key; });
+    if (ev.target.checked) next.push(key);
+    applySelection(next, priority);
+  }
+
+  function setFieldSelection(field, on) {
+    var keys = (data.items[field] || []).map(function (item) { return logic.itemKey(field, item.name); });
+    var next = selected.filter(function (k) { return !contains(keys, k); });
+    if (on) next = next.concat(keys);
+    applySelection(next, priority);
+  }
+
+  // ---------- ② 優先アイテム ----------
+
+  // ② のリストを作り直す。作り直す前に ② の input にフォーカスがあれば、
+  // 作り直した後に同じキーの input へフォーカスを戻す。
+  function renderPriority() {
+    var root = els.prioritySelect;
+    var focusKey = null;
+    var active = document.activeElement;
+    if (active && active !== root && root.contains(active) &&
+        active.classList && active.classList.contains('priority-check')) {
+      focusKey = active.getAttribute('data-key');
+    }
+
+    buildPriorityList(root);
+
+    if (focusKey !== null) {
+      var target = findInputByKey(root, 'input.priority-check', focusKey);
+      if (target && typeof target.focus === 'function') target.focus();
+    }
+  }
+
+  function buildPriorityList(root) {
+    clear(root);
+    if (selected.length === 0) {
+      root.appendChild(el('p', 'placeholder', '①で品目を選ぶとここに表示されます。'));
+      return;
+    }
+    root.appendChild(el('p', 'note', '特に欲しいアイテムにチェックを入れると、その★合計を優先して並べます。選ばなくても実行できます。'));
+    var list = el('ul', 'priority-items');
+    selected.forEach(function (key) {
+      var found = findItem(key);
+      if (!found) return;
+      var li = el('li', 'priority-row');
+      var label = el('label', 'priority-label');
+      var input = document.createElement('input');
+      input.type = 'checkbox';
+      input.className = 'priority-check';
+      input.value = key;
+      input.setAttribute('data-key', key);
+      input.checked = contains(priority, key);
+      input.addEventListener('change', onPriorityChange);
+      label.appendChild(input);
+      label.appendChild(el('span', 'priority-name', found.item.name + '（' + found.field + '）'));
+      if (found.item.unconfirmed) label.appendChild(el('span', 'badge badge-warn', '要確認'));
+      setCheckedClass(input);
+      li.appendChild(label);
+      list.appendChild(li);
+    });
+    root.appendChild(list);
+  }
+
+  // ② を作り直さずに checked と強調クラスだけを合わせる
+  function syncPriorityChecks() {
+    var inputs = els.prioritySelect.querySelectorAll('input.priority-check');
+    for (var i = 0; i < inputs.length; i++) {
+      inputs[i].checked = contains(priority, inputs[i].getAttribute('data-key'));
+      setCheckedClass(inputs[i]);
+    }
+  }
+
+  function onPriorityChange(ev) {
+    var key = ev.target.getAttribute('data-key');
+    var next = priority.filter(function (k) { return k !== key; });
+    if (ev.target.checked) next.push(key);
+    // 優先の変更だけなので ② は作り直さない（フォーカスを保つため）
+    var clean = logic.sanitizeSelection(data, selected, next);
+    priority = sortByDataOrder(clean.priority || []);
+    syncPriorityChecks();
+    saveState();
+    if (hasRun) markStale();
+  }
+
+  // ---------- 選択状態の更新 ----------
+
+  function applySelection(nextSelected, nextPriority) {
+    var clean = logic.sanitizeSelection(data, nextSelected, nextPriority);
+    var prevSelected = selected;
+    selected = sortByDataOrder(clean.selected || []);
+    priority = sortByDataOrder(clean.priority || []);
+    syncItemChecks();
+    if (sameList(prevSelected, selected)) {
+      // 候補が変わらないときは作り直さない
+      syncPriorityChecks();
+    } else {
+      renderPriority();
+    }
+    saveState();
+    if (hasRun) markStale();
+  }
+
+  function clearAll() {
+    applySelection([], []);
+  }
+
+  // ---------- ④ 結果 ----------
+
+  function setStatus(message, kind) {
+    clear(els.resultStatus);
+    if (!message) return;
+    els.resultStatus.appendChild(el('p', 'status-msg' + (kind ? ' status-' + kind : ''), message));
+  }
+
+  function markStale() {
+    // 自動再計算はしない。古い結果は薄く表示し、再実行を案内する。
+    els.results.classList.add('is-stale');
+    setStatus('選択が変更されました。再度［実行］してください。', 'warn');
+  }
+
+  function buildItemsCell(items) {
+    var td = el('td', 'col-items');
+    td.setAttribute('data-label', '選んだ品目と★');
+    if (!items || items.length === 0) {
+      td.appendChild(el('span', 'empty', '—'));
+      return td;
+    }
+    var ul = el('ul', 'result-items');
+    items.forEach(function (it) {
+      var li = el('li', 'result-item' + (it.priority ? ' is-priority' : ''));
+      if (it.priority) li.appendChild(el('span', 'badge badge-priority', '優先'));
+      li.appendChild(el('span', 'result-item-name', it.name));
+      var starsText = it.starsText !== undefined ? it.starsText : logic.formatStars(it.stars);
+      li.appendChild(el('span', 'result-item-stars' + (it.stars === null || it.stars === undefined ? ' is-unknown' : ''), starsText));
+      if (it.unconfirmed) li.appendChild(el('span', 'badge badge-warn', '要確認'));
+      ul.appendChild(li);
+    });
+    td.appendChild(ul);
+    return td;
+  }
+
+  function sameScores(a, b) {
+    return !!a && !!b && a.priorityScore === b.priorityScore && a.totalScore === b.totalScore;
+  }
+
+  // opts.showTop: 上位3件を強調するか / opts.tied: 同点バッジを付けるか / opts.showPriority: 優先★合計を表示するか
+  function buildResultCard(r, opts) {
+    opts = opts || {};
+    var isTop = opts.showTop && r.rank <= 3;
+    var card = el('article', 'result-card' + (isTop ? ' is-top rank-' + r.rank : '') + (opts.tied ? ' is-tied' : ''));
+
+    var head = el('div', 'result-head');
+    var title = el('h3', 'result-title');
+    title.appendChild(el('span', 'rank', r.rank + '位'));
+    title.appendChild(el('span', 'result-text', '：' + r.restField + 'で休憩 → 環境『' + r.restEnvLabel + '』を指定'));
+    if (opts.tied) title.appendChild(el('span', 'badge badge-tie', '同点'));
+    head.appendChild(title);
+
+    var scores = el('div', 'scores');
+    if (opts.showPriority) {
+      scores.appendChild(el('span', 'score score-priority', '優先★合計 ' + formatScore(r.priorityScore)));
+    }
+    scores.appendChild(el('span', 'score score-total', '全体★合計 ' + formatScore(r.totalScore)));
+    head.appendChild(scores);
+    card.appendChild(head);
+
+    var wrap = el('div', 'table-wrap');
+    var table = el('table', 'result-table');
+    var thead = el('thead');
+    var hr = el('tr');
+    ['フィールド', '環境', '残り時間の目安', '選んだ品目と★'].forEach(function (h) {
+      var th = el('th', null, h);
+      th.scope = 'col';
+      hr.appendChild(th);
+    });
+    thead.appendChild(hr);
+    table.appendChild(thead);
+
+    var tbody = el('tbody');
+    (r.fields || []).forEach(function (f) {
+      var tr = el('tr', f.field === r.restField ? 'is-rest-field' : null);
+      var tdField = el('td', 'col-field');
+      tdField.setAttribute('data-label', 'フィールド');
+      tdField.appendChild(el('span', null, f.field));
+      if (f.field === r.restField) tdField.appendChild(el('span', 'badge badge-rest', '休憩'));
+      tr.appendChild(tdField);
+
+      var tdEnv = el('td', 'col-env', f.envLabel);
+      tdEnv.setAttribute('data-label', '環境');
+      tr.appendChild(tdEnv);
+
+      var minutesText = (f.minutes === null || f.minutes === undefined) ? '不明' : '約' + f.minutes + '分';
+      var tdMin = el('td', 'col-min', minutesText);
+      tdMin.setAttribute('data-label', '残り時間の目安');
+      tr.appendChild(tdMin);
+
+      tr.appendChild(buildItemsCell(f.items));
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+    wrap.appendChild(table);
+    card.appendChild(wrap);
+    return card;
+  }
+
+  function run() {
+    // 結果を描画できたときだけ hasRun を立てる（未選択・エラー時は古い結果も消す）
+    hasRun = false;
+    els.results.classList.remove('is-stale');
+    clear(els.results);
+
+    if (selected.length === 0) {
+      setStatus('①で採集したいアイテムを選んでください。', 'warn');
+      scrollToResults();
+      return;
+    }
+
+    var results;
+    try {
+      results = logic.evaluatePatterns(data, selected, priority);
+    } catch (e) {
+      setStatus('判定中にエラーが発生しました：' + (e && e.message ? e.message : e), 'error');
+      return;
+    }
+
+    // 全件同点（全件0点を含む）かどうか
+    var allTied = results.length > 1;
+    for (var i = 1; i < results.length && allTied; i++) {
+      if (!sameScores(results[0], results[i])) allTied = false;
+    }
+    var allZero = allTied && results.length > 0 &&
+      results[0].totalScore === 0 && results[0].priorityScore === 0;
+
+    var msg;
+    var kind = 'info';
+    if (allZero) {
+      msg = '選んだ品目の★がすべて不明のため、差がつきません。休憩パターン全' + results.length + '通りをデータ順に表示しています。';
+      kind = 'warn';
+    } else if (allTied) {
+      msg = '全パターン同点です（データ順に表示）。';
+    } else {
+      msg = '休憩パターン全' + results.length + '通りを、おすすめ順に表示しています。';
+      if (priority.length === 0) {
+        msg += '優先アイテムが未選択のため、全体★合計の大きい順に並べています。';
+      }
+    }
+    setStatus(msg, kind);
+
+    var showPriority = priority.length > 0;
+    results.forEach(function (r, idx) {
+      // 並びは優先★→全体★の順なので、両スコアが同じものは隣り合う
+      var tied = sameScores(r, results[idx - 1]) || sameScores(r, results[idx + 1]);
+      els.results.appendChild(buildResultCard(r, {
+        showTop: !allTied,
+        tied: tied,
+        showPriority: showPriority
+      }));
+    });
+    hasRun = true;
+    scrollToResults();
+  }
+
+  function scrollToResults() {
+    var section = document.getElementById('result-section');
+    if (section && typeof section.scrollIntoView === 'function') {
+      try {
+        section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } catch (e) {
+        section.scrollIntoView();
+      }
+    }
+  }
+
+  // ---------- フッター ----------
+
+  function renderSource() {
+    var node = document.getElementById('source-text');
+    if (!node) return;
+    clear(node);
+    var source = String(data.source || '');
+    var m = source.match(/https?:\/\/[^\s()（）]+/);
+    if (!m) {
+      node.textContent = source || '不明';
+      return;
+    }
+    var before = source.slice(0, m.index);
+    var after = source.slice(m.index + m[0].length);
+    if (before) node.appendChild(document.createTextNode(before));
+    var a = el('a', null, m[0]);
+    a.href = m[0];
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    node.appendChild(a);
+    if (after) node.appendChild(document.createTextNode(after));
+  }
+
+  // ---------- 初期化 ----------
+
+  function init() {
+    els.error = document.getElementById('app-error');
+    els.itemSelect = document.getElementById('item-select');
+    els.prioritySelect = document.getElementById('priority-select');
+    els.runButton = document.getElementById('run-button');
+    els.clearAllButton = document.getElementById('clear-all-button');
+    els.resultStatus = document.getElementById('result-status');
+    els.results = document.getElementById('results');
+
+    data = window.MHW_DATA;
+    logic = window.MHWLogic;
+
+    var missing = [];
+    if (!data || !data.fields || !data.items) missing.push('データ（data/data.js）');
+    if (!logic || typeof logic.evaluatePatterns !== 'function') missing.push('判定ロジック（js/logic.js）');
+    if (missing.length > 0) {
+      showError(missing.join('と') + 'の読み込みに失敗しました。ファイルが揃っているか確認して、ページを再読み込みしてください。');
+      // フッターの出典は index.html の静的な表記をそのまま残す
+      if (els.runButton) els.runButton.disabled = true;
+      return;
+    }
+
+    try {
+      loadState();
+      renderSource();
+      renderItemSelect();
+      renderPriority();
+      setStatus('［実行］を押すと、ここに結果が表示されます。', 'info');
+      els.runButton.addEventListener('click', run);
+      if (els.clearAllButton) els.clearAllButton.addEventListener('click', clearAll);
+    } catch (e) {
+      showError('画面の初期化中にエラーが発生しました：' + (e && e.message ? e.message : e));
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
