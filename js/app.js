@@ -243,7 +243,7 @@
   function buildPriorityList(root) {
     clear(root);
     if (selected.length === 0) {
-      root.appendChild(el('p', 'placeholder', '①で品目を選ぶとここに表示されます。'));
+      root.appendChild(el('p', 'placeholder', '採集アイテムを選ぶとここに表示されます。'));
       return;
     }
     root.appendChild(el('p', 'note', '特に欲しいアイテムにチェックを入れると、その★合計を優先して並べます。選ばなくても実行できます。'));
@@ -419,7 +419,7 @@
     clear(els.results);
 
     if (selected.length === 0) {
-      setStatus('①で採集したいアイテムを選んでください。', 'warn');
+      setStatus('採集したいアイテムを選んでください。', 'warn');
       scrollToResults();
       return;
     }

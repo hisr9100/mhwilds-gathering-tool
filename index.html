@@ -16,24 +16,9 @@
     <div id="app-error" class="app-error" role="alert" hidden></div>
     <noscript><div class="app-error">このツールは JavaScript を使用します。JavaScript を有効にしてください。</div></noscript>
 
-    <section class="panel" id="help-section" aria-labelledby="help-title">
-      <h2 id="help-title">使い方と判定方法</h2>
-      <ol class="howto">
-        <li>①で採集したいアイテムをフィールドごとに1つ選びます（選ばないフィールドがあっても構いません）。</li>
-        <li>②で特に欲しいアイテム（優先アイテム）をアイテム名で選びます（任意・複数可）。</li>
-        <li>③［実行］を押すと、④に休憩パターン全12通りが良い順に表示されます。</li>
-      </ol>
-      <dl class="legend">
-        <dt>★の意味</dt>
-        <dd>収集予測です。★½・★1・★2・★3 の順に大きいほど取れやすくなります。「不明」はデータがないことを表します。</dd>
-        <dt>判定方法</dt>
-        <dd>各休憩パターンで、選んだアイテムの★を合計して比べます。①優先アイテムの★合計が大きい順 → ②選んだ全アイテムの★合計が大きい順 → ③データの並び順、で順位を付けます。「不明」は0として計算します。</dd>
-      </dl>
-    </section>
-
     <section class="panel" id="select-section" aria-labelledby="select-title">
       <div class="panel-head">
-        <h2 id="select-title">① 採集アイテム選択</h2>
+        <h2 id="select-title">採集アイテム選択</h2>
         <button type="button" id="clear-all-button" class="btn btn-small btn-secondary">すべて解除</button>
       </div>
       <p class="note">各アイテムの下に、環境ごとの★（収集予測）を表示しています。「要確認」は出典が少なく未確認のデータです。</p>
@@ -41,16 +26,16 @@
     </section>
 
     <section class="panel" id="priority-section" aria-labelledby="priority-title">
-      <h2 id="priority-title">② 優先アイテム（任意・複数可）</h2>
+      <h2 id="priority-title">優先アイテム（任意・複数可）</h2>
       <div id="priority-select" class="priority-list"></div>
     </section>
 
     <section class="panel run-panel" aria-label="実行">
-      <button type="button" id="run-button" class="btn btn-primary btn-run">③ 実行</button>
+      <button type="button" id="run-button" class="btn btn-primary btn-run">実行</button>
     </section>
 
     <section class="panel" id="result-section" aria-labelledby="result-title">
-      <h2 id="result-title">④ 結果</h2>
+      <h2 id="result-title">結果</h2>
       <div id="result-status" class="result-status" aria-live="polite"></div>
       <div id="results" class="results"></div>
     </section>
@@ -61,6 +46,8 @@
       <li>データ出典：スプレッドシート <span id="source-text"><a href="https://docs.google.com/spreadsheets/d/1-pg-y3zoID-gSP4PUyZZKnG7SNmJVykG6zHwnPChC7k" target="_blank" rel="noopener noreferrer">https://docs.google.com/spreadsheets/d/1-pg-y3zoID-gSP4PUyZZKnG7SNmJVykG6zHwnPChC7k</a> (MHWilds 素材採集依頼まとめ / 取得日 2026-12-01)</span></li>
       <li>竜都の跡形での休憩は結果が調査中のため選択肢から除外しています（採集先としての竜都の跡形は対象です）。</li>
       <li>残り時間は目安です。</li>
+      <li>★は収集予測です。★½・★1・★2・★3 の順に大きいほど取れやすく、「不明」はデータがないことを表します。</li>
+      <li>判定方法：各休憩パターンで選んだアイテムの★を合計し、優先アイテムの★合計 → 選んだ全アイテムの★合計 → データの並び順、の順に比べて順位を付けます。「不明」は0として計算します。</li>
     </ul>
   </footer>
 
