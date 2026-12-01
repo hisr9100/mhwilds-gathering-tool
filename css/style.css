@@ -191,10 +191,17 @@ h2 {
 }
 
 /* ① アイテム選択 */
+/* フィールドのカードは縦に1列で並べる。カード内の品目は横幅に合わせて複数列に流す */
 .field-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  display: flex;
+  flex-direction: column;
   gap: 12px;
+}
+
+.field-block .item-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  column-gap: 12px;
 }
 
 .field-block {
@@ -226,7 +233,7 @@ h2 {
   padding: 0;
 }
 
-.item-row + .item-row {
+.item-row {
   border-top: 1px solid #eee9dd;
 }
 
@@ -353,6 +360,11 @@ h2 {
 
 .priority-label input {
   margin: 0;
+}
+
+.priority-fields {
+  font-size: 0.75rem;
+  color: var(--muted);
 }
 
 /* チェック中の強調は JS が付ける is-checked クラスで行う（has 疑似クラス非対応ブラウザ対策） */

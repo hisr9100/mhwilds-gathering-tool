@@ -7,12 +7,14 @@
 (function () {
   'use strict';
 
-  var STORAGE_KEY = 'mhwilds-gathering-tool:v1';
+  var STORAGE_KEY = 'mhwilds-gathering-tool:v2';
 
   var data = null;
   var logic = null;
 
-  // 選択状態（キーは MHWLogic.itemKey(field, name) 形式）
+  // 選択状態
+  // selected: 品目キー（MHWLogic.itemKey(field, name) 形式、フィールドごとに1件まで）
+  // priority: 優先アイテムの品目名（重複なし）
   var selected = [];
   var priority = [];
   // 実行済みかどうか（実行後に選択が変わったら再実行を案内する）
@@ -82,18 +84,6 @@
     return order;
   }
 
-  function findItem(key) {
-    var parsed = logic.parseItemKey(key);
-    if (!parsed) return null;
-    var list = data.items[parsed.field] || [];
-    for (var i = 0; i < list.length; i++) {
-      if (list[i].name === parsed.name) {
-        return { field: parsed.field, item: list[i] };
-      }
-    }
-    return null;
-  }
-
   function showError(message) {
     if (!els.error) els.error = document.getElementById('app-error');
     if (!els.error) return;
@@ -128,7 +118,7 @@
       var pri = saved && Array.isArray(saved.priority) ? saved.priority : [];
       var clean = logic.sanitizeSelection(data, sel, pri);
       selected = sortByDataOrder(clean.selected || []);
-      priority = sortByDataOrder(clean.priority || []);
+      priority = clean.priority || [];
     } catch (e) {
       selected = [];
       priority = [];
@@ -154,21 +144,16 @@
   function renderItemSelect() {
     var root = els.itemSelect;
     clear(root);
-    data.fields.forEach(function (field) {
+    data.fields.forEach(function (field, fieldIndex) {
       var block = el('fieldset', 'field-block');
       var legend = el('legend', 'field-title', field);
       block.appendChild(legend);
 
       var actions = el('div', 'field-actions');
-      var allBtn = el('button', 'btn btn-small btn-secondary', '全選択');
-      allBtn.type = 'button';
-      allBtn.setAttribute('aria-label', field + 'をすべて選択');
-      allBtn.addEventListener('click', function () { setFieldSelection(field, true); });
-      var noneBtn = el('button', 'btn btn-small btn-secondary', '解除');
+      var noneBtn = el('button', 'btn btn-small btn-secondary', '選択を解除');
       noneBtn.type = 'button';
       noneBtn.setAttribute('aria-label', field + 'の選択を解除');
-      noneBtn.addEventListener('click', function () { setFieldSelection(field, false); });
-      actions.appendChild(allBtn);
+      noneBtn.addEventListener('click', function () { clearFieldSelection(field); });
       actions.appendChild(noneBtn);
       block.appendChild(actions);
 
@@ -178,7 +163,9 @@
         var li = el('li', 'item-row');
         var label = el('label', 'item-label');
         var input = document.createElement('input');
-        input.type = 'checkbox';
+        // フィールドごとに1品目だけ選べる
+        input.type = 'radio';
+        input.name = 'field-' + fieldIndex;
         input.className = 'item-check';
         input.value = key;
         input.setAttribute('data-key', key);
@@ -212,18 +199,24 @@
     }
   }
 
+  function fieldKeys(field) {
+    return (data.items[field] || []).map(function (item) { return logic.itemKey(field, item.name); });
+  }
+
+  // ラジオボタンは選ばれたときだけ change が来る。同じフィールドの前の選択を置き換える。
   function onItemChange(ev) {
+    if (!ev.target.checked) return;
     var key = ev.target.getAttribute('data-key');
-    var next = selected.filter(function (k) { return k !== key; });
-    if (ev.target.checked) next.push(key);
+    var field = logic.parseItemKey(key).field;
+    var keys = fieldKeys(field);
+    var next = selected.filter(function (k) { return !contains(keys, k); });
+    next.push(key);
     applySelection(next, priority);
   }
 
-  function setFieldSelection(field, on) {
-    var keys = (data.items[field] || []).map(function (item) { return logic.itemKey(field, item.name); });
-    var next = selected.filter(function (k) { return !contains(keys, k); });
-    if (on) next = next.concat(keys);
-    applySelection(next, priority);
+  function clearFieldSelection(field) {
+    var keys = fieldKeys(field);
+    applySelection(selected.filter(function (k) { return !contains(keys, k); }), priority);
   }
 
   // ---------- ② 優先アイテム ----------
@@ -255,21 +248,21 @@
     }
     root.appendChild(el('p', 'note', '特に欲しいアイテムにチェックを入れると、その★合計を優先して並べます。選ばなくても実行できます。'));
     var list = el('ul', 'priority-items');
-    selected.forEach(function (key) {
-      var found = findItem(key);
-      if (!found) return;
+    // 品目名で重複なし（同じ品目を複数フィールドで選んでいれば1つにまとめる）
+    logic.priorityCandidates(data, selected).forEach(function (c) {
       var li = el('li', 'priority-row');
       var label = el('label', 'priority-label');
       var input = document.createElement('input');
       input.type = 'checkbox';
       input.className = 'priority-check';
-      input.value = key;
-      input.setAttribute('data-key', key);
-      input.checked = contains(priority, key);
+      input.value = c.name;
+      input.setAttribute('data-key', c.name);
+      input.checked = contains(priority, c.name);
       input.addEventListener('change', onPriorityChange);
       label.appendChild(input);
-      label.appendChild(el('span', 'priority-name', found.item.name + '（' + found.field + '）'));
-      if (found.item.unconfirmed) label.appendChild(el('span', 'badge badge-warn', '要確認'));
+      label.appendChild(el('span', 'priority-name', c.name));
+      label.appendChild(el('span', 'priority-fields', c.fields.join('・')));
+      if (c.unconfirmed) label.appendChild(el('span', 'badge badge-warn', '要確認'));
       setCheckedClass(input);
       li.appendChild(label);
       list.appendChild(li);
@@ -292,7 +285,7 @@
     if (ev.target.checked) next.push(key);
     // 優先の変更だけなので ② は作り直さない（フォーカスを保つため）
     var clean = logic.sanitizeSelection(data, selected, next);
-    priority = sortByDataOrder(clean.priority || []);
+    priority = clean.priority || [];
     syncPriorityChecks();
     saveState();
     if (hasRun) markStale();
@@ -304,7 +297,7 @@
     var clean = logic.sanitizeSelection(data, nextSelected, nextPriority);
     var prevSelected = selected;
     selected = sortByDataOrder(clean.selected || []);
-    priority = sortByDataOrder(clean.priority || []);
+    priority = clean.priority || [];
     syncItemChecks();
     if (sameList(prevSelected, selected)) {
       // 候補が変わらないときは作り直さない

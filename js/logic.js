@@ -81,29 +81,61 @@
     return index;
   }
 
-  function sanitizeWithIndex(index, selectedKeys, priorityKeys) {
+  // selected: 品目キー（フィールドごとに1件まで。同じフィールドが複数あれば先に渡されたものを採用）
+  // priority: 品目名（重複なし。selected に含まれる品目名のみ有効）
+  function sanitizeWithIndex(index, selectedKeys, priorityNames) {
     const selectedSet = new Set();
+    const usedFields = new Set();
     toArray(selectedKeys).forEach(function (k) {
-      if (index.has(k)) { selectedSet.add(k); }
-    });
-    const prioritySet = new Set();
-    toArray(priorityKeys).forEach(function (k) {
-      if (selectedSet.has(k)) { prioritySet.add(k); }
+      if (!index.has(k)) { return; }
+      const field = index.get(k).field;
+      if (usedFields.has(field)) { return; }
+      usedFields.add(field);
+      selectedSet.add(k);
     });
     const byOrder = function (a, b) { return index.get(a).order - index.get(b).order; };
+    const selected = Array.from(selectedSet).sort(byOrder);
+
+    // 選択品目の名前（data 順・重複なし）
+    const selectedNames = [];
+    selected.forEach(function (k) {
+      const name = index.get(k).item.name;
+      if (selectedNames.indexOf(name) < 0) { selectedNames.push(name); }
+    });
+    const wanted = new Set(toArray(priorityNames));
     return {
-      selected: Array.from(selectedSet).sort(byOrder),
-      priority: Array.from(prioritySet).sort(byOrder)
+      selected: selected,
+      priority: selectedNames.filter(function (n) { return wanted.has(n); })
     };
   }
 
-  function sanitizeSelection(data, selectedKeys, priorityKeys) {
-    return sanitizeWithIndex(buildItemIndex(data), selectedKeys, priorityKeys);
+  // 選択品目から優先候補となる品目名の一覧（重複なし）を返す
+  // [{ name, fields: [フィールド名...], unconfirmed }]
+  function priorityCandidates(data, selectedKeys) {
+    const index = buildItemIndex(data);
+    const sel = sanitizeWithIndex(index, selectedKeys, []);
+    const out = [];
+    const byName = {};
+    sel.selected.forEach(function (k) {
+      const entry = index.get(k);
+      const name = entry.item.name;
+      if (!Object.prototype.hasOwnProperty.call(byName, name)) {
+        byName[name] = { name: name, fields: [], unconfirmed: false };
+        out.push(byName[name]);
+      }
+      byName[name].fields.push(entry.field);
+      if (entry.item.unconfirmed === true) { byName[name].unconfirmed = true; }
+    });
+    return out;
   }
 
-  function evaluatePatterns(data, selectedKeys, priorityKeys) {
+  function sanitizeSelection(data, selectedKeys, priorityNames) {
+    return sanitizeWithIndex(buildItemIndex(data), selectedKeys, priorityNames);
+  }
+
+  function evaluatePatterns(data, selectedKeys, priorityNames) {
     const index = buildItemIndex(data);
-    const sel = sanitizeWithIndex(index, selectedKeys, priorityKeys);
+    const sel = sanitizeWithIndex(index, selectedKeys, priorityNames);
     const prioritySet = new Set(sel.priority);
     const fields = (data && Array.isArray(data.fields)) ? data.fields : [];
 
@@ -127,7 +159,7 @@
           const stars = (s.item.stars && env !== null && Object.prototype.hasOwnProperty.call(s.item.stars, env))
             ? s.item.stars[env]
             : null;
-          const isPriority = prioritySet.has(s.key);
+          const isPriority = prioritySet.has(s.item.name);
           const v = starValue(stars);
           totalScore += v;
           if (isPriority) { priorityScore += v; }
@@ -179,6 +211,7 @@
     envLabel: envLabel,
     getRestPatterns: getRestPatterns,
     evaluatePatterns: evaluatePatterns,
-    sanitizeSelection: sanitizeSelection
+    sanitizeSelection: sanitizeSelection,
+    priorityCandidates: priorityCandidates
   };
 });
