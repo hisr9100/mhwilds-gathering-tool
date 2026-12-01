@@ -384,17 +384,16 @@
     return !!a && !!b && a.priorityScore === b.priorityScore && a.totalScore === b.totalScore;
   }
 
-  // opts.showTop: 上位3件を強調するか / opts.tied: 同点バッジを付けるか / opts.showPriority: 優先★合計を表示するか
+  // opts.showTop: 上位3位を強調するか / opts.showPriority: 優先★合計を表示するか
   function buildResultCard(r, opts) {
     opts = opts || {};
     var isTop = opts.showTop && r.rank <= 3;
-    var card = el('article', 'result-card' + (isTop ? ' is-top rank-' + r.rank : '') + (opts.tied ? ' is-tied' : ''));
+    var card = el('article', 'result-card' + (isTop ? ' is-top rank-' + r.rank : ''));
 
     var head = el('div', 'result-head');
     var title = el('h3', 'result-title');
     title.appendChild(el('span', 'rank', r.rank + '位'));
     title.appendChild(el('span', 'result-text', '：' + r.restField + '・' + r.restEnvLabel + 'で休憩'));
-    if (opts.tied) title.appendChild(el('span', 'badge badge-tie', '同点'));
     head.appendChild(title);
 
     var scores = el('div', 'scores');
@@ -491,12 +490,9 @@
     setStatus(msg, kind);
 
     var showPriority = priority.length > 0;
-    results.forEach(function (r, idx) {
-      // 並びは優先★→全体★の順なので、両スコアが同じものは隣り合う
-      var tied = sameScores(r, results[idx - 1]) || sameScores(r, results[idx + 1]);
+    results.forEach(function (r) {
       els.results.appendChild(buildResultCard(r, {
         showTop: !allTied,
-        tied: tied,
         showPriority: showPriority
       }));
     });

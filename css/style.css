@@ -356,14 +356,6 @@ h2 {
   margin-left: 6px;
 }
 
-.badge-tie {
-  background: #fff;
-  color: var(--muted);
-  border: 1px solid var(--silver);
-  margin-left: 6px;
-  font-weight: normal;
-}
-
 /* 優先アイテム */
 .priority-items {
   display: flex;
