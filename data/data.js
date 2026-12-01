@@ -15,7 +15,7 @@ var MHW_DATA = {
       { "name": "ネムリ草", "image": "images/items/ネムリ草.png", "stars": { "豊穣期": 2, "荒廃期": 1, "異常気象": 0.5 } },
       { "name": "火薬草", "image": "images/items/火薬草.png", "stars": { "豊穣期": 3, "荒廃期": 2, "異常気象": 0.5 } },
       { "name": "龍殺しの実", "image": "images/items/龍殺しの実.png", "stars": { "豊穣期": 1, "荒廃期": 3, "異常気象": 0.5 } },
-      { "name": "忍耐の種", "stars": { "豊穣期": 1, "荒廃期": 0.5, "異常気象": 0.5 } },
+      { "name": "忍耐の種", "image": "images/items/忍耐の種.png", "stars": { "豊穣期": 1, "荒廃期": 0.5, "異常気象": 0.5 } },
       { "name": "ニトロダケ", "image": "images/items/ニトロダケ.png", "stars": { "豊穣期": 0.5, "荒廃期": 1, "異常気象": 0.5 } },
       { "name": "バクレツの実", "image": "images/items/バクレツの実.png", "stars": { "豊穣期": 2, "荒廃期": 1, "異常気象": 1 } }
     ],
@@ -28,7 +28,7 @@ var MHW_DATA = {
       { "name": "ツタの葉", "image": "images/items/ツタの葉.png", "stars": { "豊穣期": 3, "荒廃期": 2, "異常気象": 0.5 } },
       { "name": "流水草", "image": "images/items/流水草.png", "stars": { "豊穣期": 3, "荒廃期": 2, "異常気象": 1 } },
       { "name": "落陽草の花", "image": "images/items/落陽草の花.png", "stars": { "豊穣期": 3, "荒廃期": 2, "異常気象": 1 } },
-      { "name": "忍耐の種", "stars": { "豊穣期": 1, "荒廃期": 2, "異常気象": 0.5 } },
+      { "name": "忍耐の種", "image": "images/items/忍耐の種.png", "stars": { "豊穣期": 1, "荒廃期": 2, "異常気象": 0.5 } },
       { "name": "ザンレツの実", "image": "images/items/ザンレツの実.png", "stars": { "豊穣期": 2, "荒廃期": 3, "異常気象": 1 } }
     ],
     "油涌き谷": [
@@ -37,7 +37,7 @@ var MHW_DATA = {
       { "name": "ケムリの実", "image": "images/items/ケムリの実.png", "stars": { "豊穣期": 2, "荒廃期": 1, "異常気象": 1 } },
       { "name": "毒テングダケ", "image": "images/items/毒テングダケ.png", "stars": { "豊穣期": 1, "荒廃期": 2, "異常気象": 0.5 } },
       { "name": "マヒダケ", "image": "images/items/マヒダケ.png", "stars": { "豊穣期": 3, "荒廃期": 2, "異常気象": 0.5 } },
-      { "name": "怪力の種", "stars": { "豊穣期": 3, "荒廃期": 2, "異常気象": 1 } },
+      { "name": "怪力の種", "image": "images/items/怪力の種.png", "stars": { "豊穣期": 3, "荒廃期": 2, "異常気象": 1 } },
       { "name": "ニトロダケ", "image": "images/items/ニトロダケ.png", "stars": { "豊穣期": 2, "荒廃期": 3, "異常気象": 1 } },
       { "name": "鬼ニトロダケ", "image": "images/items/鬼ニトロダケ.png", "stars": { "豊穣期": 3, "荒廃期": 1, "異常気象": 0.5 } },
       { "name": "バクレツの実", "image": "images/items/バクレツの実.png", "stars": { "豊穣期": 2, "荒廃期": 1, "異常気象": 0.5 } },
@@ -45,7 +45,7 @@ var MHW_DATA = {
       { "name": "火薬草", "image": "images/items/火薬草.png", "stars": { "豊穣期": 2, "荒廃期": 3, "異常気象": 1 } }
     ],
     "氷霧の断崖": [
-      { "name": "ウチケシの実", "stars": { "豊穣期": 1, "荒廃期": 3, "異常気象": 0.5 } },
+      { "name": "ウチケシの実", "image": "images/items/ウチケシの実.png", "stars": { "豊穣期": 1, "荒廃期": 3, "異常気象": 0.5 } },
       { "name": "ハチミツ", "image": "images/items/ハチミツ.png", "stars": { "豊穣期": 2, "荒廃期": 2, "異常気象": 2 } },
       { "name": "不死虫のエキス", "image": "images/items/不死虫のエキス.png", "stars": { "豊穣期": 2, "荒廃期": 1, "異常気象": 0.5 } },
       { "name": "マンドラゴラ", "image": "images/items/マンドラゴラ.png", "stars": { "豊穣期": 3, "荒廃期": 2, "異常気象": 1 } },
@@ -56,7 +56,7 @@ var MHW_DATA = {
       { "name": "クモの巣", "image": "images/items/クモの巣.png", "stars": { "豊穣期": 3, "荒廃期": 2, "異常気象": 1 } }
     ],
     "竜都の跡形": [
-      { "name": "ウチケシの実", "stars": { "豊穣期": 0.5, "荒廃期": 2, "異常気象": 1 } },
+      { "name": "ウチケシの実", "image": "images/items/ウチケシの実.png", "stars": { "豊穣期": 0.5, "荒廃期": 2, "異常気象": 1 } },
       { "name": "ハチミツ", "image": "images/items/ハチミツ.png", "stars": { "豊穣期": 3, "荒廃期": 3, "異常気象": 2 } },
       { "name": "にが虫の苦汁", "image": "images/items/にが虫の苦汁.png", "stars": { "豊穣期": 3, "荒廃期": 3, "異常気象": 3 } },
       { "name": "光蟲の発光素", "image": "images/items/光蟲の発光素.png", "stars": { "豊穣期": 3, "荒廃期": 1, "異常気象": 1 } },
@@ -64,7 +64,7 @@ var MHW_DATA = {
       { "name": "ドキドキノコ", "image": "images/items/ドキドキノコ.png", "stars": { "豊穣期": 3, "荒廃期": 3, "異常気象": 3 } },
       { "name": "マヒダケ", "image": "images/items/マヒダケ.png", "stars": { "豊穣期": 2, "荒廃期": 2, "異常気象": 2 } },
       { "name": "落陽草の花", "image": "images/items/落陽草の花.png", "stars": { "豊穣期": 2, "荒廃期": 2, "異常気象": 2 } },
-      { "name": "怪力の種", "stars": { "豊穣期": 2, "荒廃期": 1, "異常気象": 0.5 } },
+      { "name": "怪力の種", "image": "images/items/怪力の種.png", "stars": { "豊穣期": 2, "荒廃期": 1, "異常気象": 0.5 } },
       { "name": "鬼ニトロダケ", "image": "images/items/鬼ニトロダケ.png", "stars": { "豊穣期": 2, "荒廃期": 3, "異常気象": 1 } },
       { "name": "ザンレツの実", "image": "images/items/ザンレツの実.png", "stars": { "豊穣期": 2, "荒廃期": 3, "異常気象": 1 } },
       { "name": "龍殺しの実", "image": "images/items/龍殺しの実.png", "stars": { "豊穣期": 3, "荒廃期": 2, "異常気象": 3 } }
