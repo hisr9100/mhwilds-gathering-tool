@@ -181,28 +181,20 @@
       var legend = el('legend', 'field-title', field);
       block.appendChild(legend);
 
-      var actions = el('div', 'field-actions');
-      var noneBtn = el('button', 'btn btn-small btn-secondary', '選択を解除');
-      noneBtn.type = 'button';
-      noneBtn.setAttribute('aria-label', field + 'の選択を解除');
-      noneBtn.addEventListener('click', function () { clearFieldSelection(field); });
-      actions.appendChild(noneBtn);
-      block.appendChild(actions);
-
       var list = el('ul', 'item-list');
       (data.items[field] || []).forEach(function (item) {
         var key = logic.itemKey(field, item.name);
         var li = el('li', 'item-row');
         var label = el('label', 'item-label');
         var input = document.createElement('input');
-        // フィールドごとに1品目だけ選べる
+        // フィールドごとに1品目だけ選べる。選択中の項目をもう一度クリックすると解除する
         input.type = 'radio';
         input.name = 'field-' + fieldIndex;
         input.className = 'item-check';
         input.value = key;
         input.setAttribute('data-key', key);
         input.checked = contains(selected, key);
-        input.addEventListener('change', onItemChange);
+        input.addEventListener('click', onItemClick);
 
         var body = el('span', 'item-body');
         var nameLine = el('span', 'item-name-line');
@@ -235,20 +227,16 @@
     return (data.items[field] || []).map(function (item) { return logic.itemKey(field, item.name); });
   }
 
-  // ラジオボタンは選ばれたときだけ change が来る。同じフィールドの前の選択を置き換える。
-  function onItemChange(ev) {
-    if (!ev.target.checked) return;
+  // ラジオボタンのクリック（矢印キーでの移動も click になる）。
+  // 既に選択中の項目なら、そのフィールドの選択を解除する。
+  // そうでなければ、同じフィールドの前の選択を置き換える。
+  function onItemClick(ev) {
     var key = ev.target.getAttribute('data-key');
     var field = logic.parseItemKey(key).field;
     var keys = fieldKeys(field);
     var next = selected.filter(function (k) { return !contains(keys, k); });
-    next.push(key);
+    if (!contains(selected, key)) next.push(key);
     applySelection(next, priority);
-  }
-
-  function clearFieldSelection(field) {
-    var keys = fieldKeys(field);
-    applySelection(selected.filter(function (k) { return !contains(keys, k); }), priority);
   }
 
   // ---------- ② 優先アイテム ----------
