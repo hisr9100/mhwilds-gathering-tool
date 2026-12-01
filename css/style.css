@@ -253,11 +253,6 @@ h2 {
   font-weight: bold;
 }
 
-.item-en {
-  font-size: 0.78rem;
-  color: var(--muted);
-}
-
 .item-stars {
   display: flex;
   flex-wrap: wrap;

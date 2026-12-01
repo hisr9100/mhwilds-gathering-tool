@@ -166,7 +166,6 @@
           return {
             key: s.key,
             name: s.item.name,
-            en: s.item.en,
             stars: stars,
             starsText: formatStars(stars),
             unconfirmed: s.item.unconfirmed === true,

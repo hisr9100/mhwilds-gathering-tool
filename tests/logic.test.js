@@ -181,8 +181,8 @@
     eq(p.fields.map(function (f) { return f.env; }), [HOU, KOU, KOU, HOU, KOU]);
     eq(p.fields.map(function (f) { return f.minutes; }), [70, 90, 10, 30, 50]);
     eq(p.fields.map(function (f) { return f.envLabel; }), [HOU, KOU, KOU, HOU, '荒廃期（竜のまどろみ）']);
-    eq(p.fields[0].items, [{ key: K(SUNA, '薬草'), name: '薬草', en: 'Herb', stars: 3, starsText: '★3', unconfirmed: false, priority: true }]);
-    eq(p.fields[1].items, [{ key: K(AKA, 'ハチミツ'), name: 'ハチミツ', en: 'Honey', stars: 3, starsText: '★3', unconfirmed: false, priority: false }]);
+    eq(p.fields[0].items, [{ key: K(SUNA, '薬草'), name: '薬草', stars: 3, starsText: '★3', unconfirmed: false, priority: true }]);
+    eq(p.fields[1].items, [{ key: K(AKA, 'ハチミツ'), name: 'ハチミツ', stars: 3, starsText: '★3', unconfirmed: false, priority: false }]);
     eq(p.fields[2].items, []); eq(p.fields[3].items, []); eq(p.fields[4].items, []);
   });
   test('詳細: ★½ の表示（砂原ハチミツ 異常気象=0.5, パターン2）', function () {
@@ -207,16 +207,32 @@
     eq(q.fields[4].envLabel, '豊穣期（竜の静寂）');
     eq(q.fields[0].envLabel, KOU);
   });
-  test('詳細: unconfirmed（油涌き谷::火薬草）が true', function () {
-    var r = L.evaluatePatterns(DATA, [K(ABURA, '火薬草'), K(SUNA, '火薬草')], []);
+  test('詳細: unconfirmed 指定のある品目だけ true', function () {
+    var d = clone(DATA);
+    d.items[ABURA].filter(function (i) { return i.name === '火薬草'; })[0].unconfirmed = true;
+    var r = L.evaluatePatterns(d, [K(ABURA, '火薬草'), K(SUNA, '火薬草')], []);
     r[0].fields[2].items.forEach(function (i) { eq(i.unconfirmed, true); });
     r[0].fields[0].items.forEach(function (i) { eq(i.unconfirmed, false); });
   });
 
+  // ---------- データ修正の反映 ----------
+  test('data: 竜都の跡形にマンドラゴラは無い', function () {
+    ok(DATA.items[RYU].every(function (i) { return i.name !== 'マンドラゴラ'; }));
+    eq(DATA.items[RYU].length, 12);
+  });
+  test('data: 要確認（unconfirmed）の品目は無い・英名は持たない', function () {
+    DATA.fields.forEach(function (f) {
+      DATA.items[f].forEach(function (i) { ok(!i.unconfirmed, f + '::' + i.name + ' が要確認'); ok(!('en' in i), f + '::' + i.name + ' に英名'); });
+    });
+  });
+
   // ---------- null 扱い ----------
-  test('null: 竜都::マンドラゴラは starsText=不明・unconfirmed=true・スコア0', function () {
-    var key = K(RYU, 'マンドラゴラ');
-    var r = L.evaluatePatterns(DATA, [key], ['マンドラゴラ']);
+  // 現データに★不明の品目は無いため、竜都の跡形に★がすべて null の品目を足して確かめる
+  var NULL_DATA = clone(DATA);
+  NULL_DATA.items[RYU].push({ name: 'テスト不明品', stars: { '豊穣期': null, '荒廃期': null, '異常気象': null }, unconfirmed: true });
+  test('null: ★不明の品目は starsText=不明・スコア0', function () {
+    var key = K(RYU, 'テスト不明品');
+    var r = L.evaluatePatterns(NULL_DATA, [key], ['テスト不明品']);
     eq(r.length, 12);
     r.forEach(function (p) {
       var it = p.fields[4].items[0];
@@ -225,9 +241,9 @@
     });
     eq(indexes(r), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
   });
-  test('null: マンドラゴラは0として他品目と合算される', function () {
+  test('null: ★不明の品目は0として他品目と合算される', function () {
     // 緋の森::ハチミツ は常に3 → 合計は常に3
-    var r = L.evaluatePatterns(DATA, [K(RYU, 'マンドラゴラ'), K(AKA, 'ハチミツ')], []);
+    var r = L.evaluatePatterns(NULL_DATA, [K(RYU, 'テスト不明品'), K(AKA, 'ハチミツ')], []);
     r.forEach(function (p) { eq(p.totalScore, 3); });
   });
 
@@ -307,7 +323,7 @@
     eq(c, [
       { name: 'ハチミツ', fields: [SUNA, RYU], unconfirmed: false },
       { name: '薬草', fields: [AKA], unconfirmed: false },
-      { name: '火薬草', fields: [ABURA], unconfirmed: true }
+      { name: '火薬草', fields: [ABURA], unconfirmed: false }
     ]);
     eq(L.priorityCandidates(DATA, []), []);
   });
@@ -337,7 +353,7 @@
   // ---------- 非破壊 ----------
   test('入力データ・引数配列を破壊しない', function () {
     var data = clone(DATA);
-    var sel = [K(RYU, 'マンドラゴラ'), K(SUNA, '薬草'), K(SUNA, '薬草'), 'bad'];
+    var sel = [K(RYU, 'ハチミツ'), K(SUNA, '薬草'), K(SUNA, '薬草'), 'bad'];
     var pri = ['薬草', 'ハチミツ'];
     var selSet = new Set(sel), priSet = new Set(pri);
     var d0 = JSON.stringify(data), s0 = JSON.stringify(sel), p0 = JSON.stringify(pri);

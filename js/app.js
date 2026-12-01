@@ -175,7 +175,6 @@
         var body = el('span', 'item-body');
         var nameLine = el('span', 'item-name-line');
         nameLine.appendChild(el('span', 'item-name', item.name));
-        if (item.en) nameLine.appendChild(el('span', 'item-en', item.en));
         if (item.unconfirmed) nameLine.appendChild(el('span', 'badge badge-warn', '要確認'));
         body.appendChild(nameLine);
         body.appendChild(buildStarsLine(field, item));
