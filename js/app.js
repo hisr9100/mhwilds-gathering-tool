@@ -127,6 +127,15 @@
 
   // ---------- 採集アイテム選択 ----------
 
+  // 採集アイテム選択のフィールド名の文字色
+  var FIELD_COLORS = {
+    '隔ての砂原': '#8B7C4B',
+    '緋の森': '#718D54',
+    '油涌き谷': '#9A6559',
+    '氷霧の断崖': '#6F7D81',
+    '竜都の跡形': '#926481'
+  };
+
   // 環境名の代わりに表示するアイコン
   var ENV_ICONS = {
     '豊穣期': 'images/env-plenty.png',
@@ -179,6 +188,7 @@
     data.fields.forEach(function (field, fieldIndex) {
       var block = el('fieldset', 'field-block');
       var legend = el('legend', 'field-title', field);
+      if (FIELD_COLORS[field]) legend.style.color = FIELD_COLORS[field];
       block.appendChild(legend);
 
       var list = el('ul', 'item-list');
