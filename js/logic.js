@@ -197,7 +197,11 @@
       if (b.totalScore !== a.totalScore) { return b.totalScore - a.totalScore; }
       return a.index - b.index;
     });
-    evaluated.forEach(function (e, i) { e.rank = i + 1; });
+    // 同点（優先★合計・全体★合計が同じ）は同じ順位にする（例: 1, 1, 3）
+    evaluated.forEach(function (e, i) {
+      const prev = evaluated[i - 1];
+      e.rank = (prev && prev.priorityScore === e.priorityScore && prev.totalScore === e.totalScore) ? prev.rank : i + 1;
+    });
     return evaluated;
   }
 

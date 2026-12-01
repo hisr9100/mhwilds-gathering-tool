@@ -164,9 +164,14 @@
     eq(indexes(L.evaluatePatterns(DATA, sel)), [0, 3, 6, 7, 9, 11, 8, 10, 1, 2, 4, 5]);
     eq(indexes(L.evaluatePatterns(DATA, sel, null)), [0, 3, 6, 7, 9, 11, 8, 10, 1, 2, 4, 5]);
   });
-  test('rank は1..12の連番', function () {
+  test('rank: 同点（優先★・全体★とも同じ）は同じ順位、次は件数分飛ぶ', function () {
     var r = L.evaluatePatterns(DATA, [K(SUNA, '薬草'), K(ABURA, 'ハチミツ')], ['薬草']);
-    eq(r.map(function (p) { return p.rank; }), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    // スコア: (3,5) (3,4) (3,3.5)x2 (2,4)x4 (2,3)x2 (1,3)x2
+    eq(r.map(function (p) { return p.rank; }), [1, 2, 3, 3, 5, 5, 5, 5, 9, 9, 11, 11]);
+  });
+  test('rank: 並び順A のケース', function () {
+    var r = L.evaluatePatterns(DATA, [K(SUNA, '薬草'), K(AKA, 'ハチミツ')], ['薬草']);
+    eq(r.map(function (p) { return p.rank; }), [1, 1, 1, 1, 5, 5, 5, 5, 5, 5, 11, 11]);
   });
 
   // ---------- 詳細内容 ----------
@@ -284,11 +289,11 @@
     eq(p0.totalScore, 6);
     eq(p0.fields[0].items.length, 1); eq(p0.fields[4].items.length, 1);
   });
-  test('選択0件: 12件・全スコア0・index順・rank連番', function () {
+  test('選択0件: 12件・全スコア0・index順・全件1位', function () {
     var r = L.evaluatePatterns(DATA, [], []);
     eq(r.length, 12);
     eq(indexes(r), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
-    eq(r.map(function (p) { return p.rank; }), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    eq(r.map(function (p) { return p.rank; }), [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]);
     r.forEach(function (p) {
       eq(p.priorityScore, 0); eq(p.totalScore, 0);
       eq(p.fields.length, 5);

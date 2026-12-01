@@ -361,7 +361,7 @@
 
   function buildItemsCell(items) {
     var td = el('td', 'col-items');
-    td.setAttribute('data-label', '選んだ品目と★');
+    td.setAttribute('data-label', '選択したアイテム');
     if (!items || items.length === 0) {
       td.appendChild(el('span', 'empty', '—'));
       return td;
@@ -393,7 +393,7 @@
     var head = el('div', 'result-head');
     var title = el('h3', 'result-title');
     title.appendChild(el('span', 'rank', r.rank + '位'));
-    title.appendChild(el('span', 'result-text', '：' + r.restField + 'で休憩 → 環境『' + r.restEnvLabel + '』を指定'));
+    title.appendChild(el('span', 'result-text', '：' + r.restField + '・' + r.restEnvLabel + 'で休憩'));
     if (opts.tied) title.appendChild(el('span', 'badge badge-tie', '同点'));
     head.appendChild(title);
 
@@ -409,7 +409,7 @@
     var table = el('table', 'result-table');
     var thead = el('thead');
     var hr = el('tr');
-    ['フィールド', '環境', '残り時間の目安', '選んだ品目と★'].forEach(function (h) {
+    ['フィールド', '環境', '選択したアイテム'].forEach(function (h) {
       var th = el('th', null, h);
       th.scope = 'col';
       hr.appendChild(th);
@@ -426,14 +426,17 @@
       if (f.field === r.restField) tdField.appendChild(el('span', 'badge badge-rest', '休憩'));
       tr.appendChild(tdField);
 
-      var tdEnv = el('td', 'col-env', f.envLabel);
+      var tdEnv = el('td', 'col-env');
       tdEnv.setAttribute('data-label', '環境');
+      var envWrap = el('span', 'env-with-icon');
+      if (ENV_ICONS[f.env]) {
+        var envImg = buildEnvMark(f.env, '');
+        envImg.alt = '';
+        envWrap.appendChild(envImg);
+      }
+      envWrap.appendChild(el('span', null, f.envLabel));
+      tdEnv.appendChild(envWrap);
       tr.appendChild(tdEnv);
-
-      var minutesText = (f.minutes === null || f.minutes === undefined) ? '不明' : '約' + f.minutes + '分';
-      var tdMin = el('td', 'col-min', minutesText);
-      tdMin.setAttribute('data-label', '残り時間の目安');
-      tr.appendChild(tdMin);
 
       tr.appendChild(buildItemsCell(f.items));
       tbody.appendChild(tr);
@@ -512,29 +515,6 @@
     }
   }
 
-  // ---------- フッター ----------
-
-  function renderSource() {
-    var node = document.getElementById('source-text');
-    if (!node) return;
-    clear(node);
-    var source = String(data.source || '');
-    var m = source.match(/https?:\/\/[^\s()（）]+/);
-    if (!m) {
-      node.textContent = source || '不明';
-      return;
-    }
-    var before = source.slice(0, m.index);
-    var after = source.slice(m.index + m[0].length);
-    if (before) node.appendChild(document.createTextNode(before));
-    var a = el('a', null, m[0]);
-    a.href = m[0];
-    a.target = '_blank';
-    a.rel = 'noopener noreferrer';
-    node.appendChild(a);
-    if (after) node.appendChild(document.createTextNode(after));
-  }
-
   // ---------- 初期化 ----------
 
   function init() {
@@ -554,14 +534,12 @@
     if (!logic || typeof logic.evaluatePatterns !== 'function') missing.push('判定ロジック（js/logic.js）');
     if (missing.length > 0) {
       showError(missing.join('と') + 'の読み込みに失敗しました。ファイルが揃っているか確認して、ページを再読み込みしてください。');
-      // フッターの出典は index.html の静的な表記をそのまま残す
       if (els.runButton) els.runButton.disabled = true;
       return;
     }
 
     try {
       loadState();
-      renderSource();
       renderItemSelect();
       renderPriority();
       setStatus('［実行］を押すと、ここに結果が表示されます。', 'info');

@@ -518,8 +518,14 @@ h2 {
 }
 
 .result-table .col-field,
-.result-table .col-min {
+.result-table .col-env {
   white-space: nowrap;
+}
+
+.env-with-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .result-table tr.is-rest-field td {
@@ -638,7 +644,7 @@ h2 {
   }
 
   .result-table .col-field,
-  .result-table .col-min {
+  .result-table .col-env {
     white-space: normal;
   }
 
