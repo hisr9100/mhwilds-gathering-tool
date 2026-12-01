@@ -186,8 +186,8 @@
     eq(p.fields.map(function (f) { return f.env; }), [HOU, KOU, KOU, HOU, KOU]);
     eq(p.fields.map(function (f) { return f.minutes; }), [70, 90, 10, 30, 50]);
     eq(p.fields.map(function (f) { return f.envLabel; }), [HOU, KOU, KOU, HOU, '荒廃期（竜のまどろみ）']);
-    eq(p.fields[0].items, [{ key: K(SUNA, '薬草'), name: '薬草', stars: 3, starsText: '★3', unconfirmed: false, priority: true }]);
-    eq(p.fields[1].items, [{ key: K(AKA, 'ハチミツ'), name: 'ハチミツ', stars: 3, starsText: '★3', unconfirmed: false, priority: false }]);
+    eq(p.fields[0].items, [{ key: K(SUNA, '薬草'), name: '薬草', image: 'images/items/薬草.png', stars: 3, starsText: '★3', unconfirmed: false, priority: true }]);
+    eq(p.fields[1].items, [{ key: K(AKA, 'ハチミツ'), name: 'ハチミツ', image: 'images/items/ハチミツ.png', stars: 3, starsText: '★3', unconfirmed: false, priority: false }]);
     eq(p.fields[2].items, []); eq(p.fields[3].items, []); eq(p.fields[4].items, []);
   });
   test('詳細: ★½ の表示（砂原ハチミツ 異常気象=0.5, パターン2）', function () {

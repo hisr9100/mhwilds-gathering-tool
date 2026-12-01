@@ -370,6 +370,13 @@
     items.forEach(function (it) {
       var li = el('li', 'result-item' + (it.priority ? ' is-priority' : ''));
       if (it.priority) li.appendChild(el('span', 'badge badge-priority', '優先'));
+      if (it.image) {
+        var icon = buildItemImage({ image: it.image });
+        icon.classList.add('result-item-img');
+        icon.width = 22;
+        icon.height = 22;
+        li.appendChild(icon);
+      }
       li.appendChild(el('span', 'result-item-name', it.name));
       var starsText = it.starsText !== undefined ? it.starsText : logic.formatStars(it.stars);
       li.appendChild(el('span', 'result-item-stars' + (it.stars === null || it.stars === undefined ? ' is-unknown' : ''), starsText));

@@ -539,6 +539,11 @@ h2 {
   border-radius: 4px;
 }
 
+.result-item .result-item-img {
+  width: 22px;
+  height: 22px;
+}
+
 .result-item.is-priority {
   background: var(--priority-bg);
   font-weight: bold;

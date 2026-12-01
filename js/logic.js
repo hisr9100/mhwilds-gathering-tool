@@ -166,6 +166,7 @@
           return {
             key: s.key,
             name: s.item.name,
+            image: s.item.image || null,
             stars: stars,
             starsText: formatStars(stars),
             unconfirmed: s.item.unconfirmed === true,
