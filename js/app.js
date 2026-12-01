@@ -125,7 +125,26 @@
     }
   }
 
-  // ---------- ① 採集アイテム選択 ----------
+  // ---------- 採集アイテム選択 ----------
+
+  // 環境名の代わりに表示するアイコン
+  var ENV_ICONS = {
+    '豊穣期': 'images/env-plenty.png',
+    '荒廃期': 'images/env-fallow.png',
+    '異常気象': 'images/env-inclemency.png'
+  };
+
+  function buildEnvMark(env, label) {
+    var src = ENV_ICONS[env];
+    if (!src) return el('span', 'star-env', label);
+    var img = document.createElement('img');
+    img.className = 'env-icon';
+    img.src = src;
+    img.alt = label;
+    img.width = 18;
+    img.height = 18;
+    return img;
+  }
 
   function buildStarsLine(field, item) {
     var line = el('div', 'item-stars');
@@ -133,7 +152,7 @@
       var label = logic.envLabel(data, field, env);
       var value = item.stars ? item.stars[env] : null;
       var chip = el('span', 'star-chip');
-      chip.appendChild(el('span', 'star-env', label));
+      chip.appendChild(buildEnvMark(env, label));
       chip.appendChild(el('span', 'star-val' + (value === null || value === undefined ? ' is-unknown' : ''), logic.formatStars(value === undefined ? null : value)));
       chip.title = label + '：' + logic.formatStars(value === undefined ? null : value);
       line.appendChild(chip);

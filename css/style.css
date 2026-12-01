@@ -262,7 +262,44 @@ h2 {
 }
 
 .star-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
   white-space: nowrap;
+}
+
+.env-icon {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+  flex: 0 0 auto;
+}
+
+/* 環境アイコンの説明 */
+.env-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+  font-size: 0.88rem;
+}
+
+.env-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.env-legend .env-icon {
+  width: 22px;
+  height: 22px;
+}
+
+.env-legend-alias {
+  font-size: 0.78rem;
+  color: var(--muted);
 }
 
 .star-env::after {

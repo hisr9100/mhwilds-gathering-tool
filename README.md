@@ -54,6 +54,7 @@ css/style.css       スタイル（スマホ対応）
 js/app.js           画面の描画と操作
 js/logic.js         判定ロジック（window.MHWLogic）
 data/data.js        データ（window.MHW_DATA）※唯一のデータ正本
+images/             環境アイコン（豊穣期・荒廃期・異常気象）
 tests/logic.test.js 判定ロジックのテスト（Node.js とブラウザ（tests/test.html）共通）
 tests/test.html     判定ロジックのテストをブラウザで実行するページ
 README.md           この説明
