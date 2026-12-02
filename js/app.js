@@ -517,9 +517,41 @@
     }
   }
 
+  // ---------- ヘルプ ----------
+
+  // ヘルプボタンで使い方のダイアログを開く。<dialog> 非対応のブラウザでは open 属性で表示する
+  function setupHelp() {
+    var button = document.getElementById('help-button');
+    var dialog = document.getElementById('help-dialog');
+    var closeButton = document.getElementById('help-close-button');
+    if (!button || !dialog) return;
+
+    function open() {
+      if (typeof dialog.showModal === 'function') {
+        if (!dialog.open) dialog.showModal();
+      } else {
+        dialog.setAttribute('open', '');
+      }
+    }
+    function close() {
+      if (typeof dialog.close === 'function') dialog.close();
+      else dialog.removeAttribute('open');
+      button.focus();
+    }
+
+    button.addEventListener('click', open);
+    if (closeButton) closeButton.addEventListener('click', close);
+    // ダイアログの外側（背景）をクリックしたら閉じる
+    dialog.addEventListener('click', function (ev) {
+      if (ev.target === dialog) close();
+    });
+  }
+
   // ---------- 初期化 ----------
 
   function init() {
+    setupHelp();
+
     els.error = document.getElementById('app-error');
     els.itemSelect = document.getElementById('item-select');
     els.prioritySelect = document.getElementById('priority-select');

@@ -8,7 +8,10 @@
 </head>
 <body>
   <header class="site-header">
-    <h1>採集アイテム検索ツール</h1>
+    <div class="title-row">
+      <h1>採集アイテム検索ツール</h1>
+      <button type="button" id="help-button" class="btn btn-small btn-secondary help-button" aria-haspopup="dialog" aria-controls="help-dialog">？ ヘルプ</button>
+    </div>
     <p class="lead">モンスターハンターワイルズの「素材採集依頼」で、欲しいアイテムが取れやすくなる<strong>休憩場所と環境の指定</strong>を探します。</p>
   </header>
 
@@ -45,6 +48,47 @@
       <div id="results" class="results"></div>
     </section>
   </main>
+
+  <dialog id="help-dialog" class="help-dialog" aria-labelledby="help-title">
+    <div class="help-head">
+      <h2 id="help-title">使い方</h2>
+      <button type="button" id="help-close-button" class="help-close" aria-label="閉じる">×</button>
+    </div>
+    <div class="help-body">
+      <ol class="help-steps">
+        <li>
+          <strong>採集アイテム選択</strong>
+          <p>採集したいアイテムをフィールドごとに1つ選びます。選ばないフィールドがあってもかまいません。</p>
+          <ul>
+            <li>選択中のアイテムをもう一度クリックすると、そのフィールドの選択を解除できます。</li>
+            <li>「すべて解除」で全フィールドの選択をまとめて解除できます。</li>
+            <li>各アイテムの下には、環境ごとの★（収集予測）がアイコン付きで表示されます。</li>
+          </ul>
+        </li>
+        <li>
+          <strong>優先アイテム（任意）</strong>
+          <p>選んだアイテムの中から、特に欲しいものを選びます。複数選べます。</p>
+          <ul>
+            <li>同じアイテムを複数のフィールドで選んだ場合は1つにまとめて表示され、優先にするとそのすべてのフィールドが対象になります。</li>
+            <li>採集アイテムの選択を外すと、優先からも外れます。</li>
+          </ul>
+        </li>
+        <li>
+          <strong>実行</strong>
+          <p>ボタンを押すと結果を計算します。実行後に選択を変えたときは、もう一度押してください。</p>
+        </li>
+        <li>
+          <strong>結果</strong>
+          <p>休憩する場所と指定する環境の組み合わせ（全12通り）を、選んだアイテムが取れやすい順に表示します。</p>
+          <ul>
+            <li>見出しの「{フィールド名}・{環境名}で休憩」のとおりに休憩すると、表にある5フィールドの環境になります。</li>
+            <li>上位3位は枠の色で強調されます。同点のパターンは同じ順位です。</li>
+          </ul>
+        </li>
+      </ol>
+      <p class="help-note">選択した内容はブラウザに保存され、次に開いたときに復元されます。</p>
+    </div>
+  </dialog>
 
   <footer class="site-footer">
     <ul>
