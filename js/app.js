@@ -189,7 +189,10 @@
       var block = el('fieldset', 'field-block');
       var npc = data.npcs && data.npcs[field];
       var legend = el('legend', 'field-title', npc ? field + '(' + npc + ')' : field);
-      if (FIELD_COLORS[field]) legend.style.color = FIELD_COLORS[field];
+      if (FIELD_COLORS[field]) {
+        legend.style.color = FIELD_COLORS[field];
+        block.style.borderColor = FIELD_COLORS[field];
+      }
       block.appendChild(legend);
 
       var list = el('ul', 'item-list');
