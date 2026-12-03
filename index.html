@@ -44,6 +44,7 @@
 
     <section class="panel" id="result-section" aria-labelledby="result-title">
       <h2 id="result-title">結果</h2>
+      <p class="note">竜都の跡形での休憩は結果が調査中のため除外しています（採集先としての竜都の跡形は対象です）。</p>
       <div id="result-status" class="result-status" aria-live="polite"></div>
       <div id="results" class="results"></div>
     </section>
@@ -91,9 +92,26 @@
           <ul>
             <li>見出しの「{フィールド名}・{環境名}・夜で休憩」のとおりに休憩すると、表にある5フィールドの環境になります。</li>
             <li>上位3位は枠の色で強調されます。同点のパターンは同じ順位です。</li>
+            <li>竜都の跡形での休憩は結果が調査中のため含めていません（採集先としての竜都の跡形は対象です）。</li>
           </ul>
         </li>
       </ol>
+
+      <h3 class="help-section-title">★（収集予測）の見方</h3>
+      <p>★½・★1・★2・★3 の順に大きいほど取れやすくなります。「不明」はデータがないことを表します。</p>
+
+      <h3 class="help-section-title">順位の決め方</h3>
+      <p>各休憩パターンで、選んだアイテムの★を合計して比べます。</p>
+      <ol class="help-rank-rules">
+        <li>優先アイテムの★合計が大きい順</li>
+        <li>選んだ全アイテムの★合計が大きい順</li>
+      </ol>
+      <ul class="help-rank-notes">
+        <li>どちらも同じなら同じ順位とし、データの並び順に表示します。</li>
+        <li>優先アイテムを選ばなかったときは、全アイテムの★合計の順になります。</li>
+        <li>「不明」は0として計算します。</li>
+      </ul>
+
       <p class="help-note">選択した内容はブラウザに保存され、次に開いたときに復元されます。</p>
     </div>
     <div class="help-body" role="tabpanel" id="help-panel-rest" aria-labelledby="help-tab-rest" hidden>
@@ -125,14 +143,6 @@
     </div>
     </div>
   </dialog>
-
-  <footer class="site-footer">
-    <ul>
-      <li>竜都の跡形での休憩は結果が調査中のため選択肢から除外しています（採集先としての竜都の跡形は対象です）。</li>
-      <li>★は収集予測です。★½・★1・★2・★3 の順に大きいほど取れやすく、「不明」はデータがないことを表します。</li>
-      <li>判定方法：各休憩パターンで選んだアイテムの★を合計し、優先アイテムの★合計 → 選んだ全アイテムの★合計、の順に比べて順位を付けます。同点は同じ順位とし、データの並び順に表示します。「不明」は0として計算します。</li>
-    </ul>
-  </footer>
 
   <script src="data/data.js"></script>
   <script src="js/logic.js"></script>

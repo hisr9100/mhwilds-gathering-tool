@@ -42,8 +42,7 @@ a {
 }
 
 .site-header,
-#app,
-.site-footer {
+#app {
   max-width: 1100px;
   margin: 0 auto;
   padding: 0 16px;
@@ -206,6 +205,29 @@ a {
 
 .help-steps ul {
   margin: 0;
+  padding-left: 1.2em;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.help-section-title {
+  margin: 16px 0 4px;
+  padding-top: 12px;
+  border-top: 1px solid #eee9dd;
+  font-size: 1rem;
+}
+
+.help-body > p:not([class]) {
+  margin: 0 0 6px;
+}
+
+.help-rank-rules {
+  margin: 0 0 4px;
+  padding-left: 1.6em;
+}
+
+.help-rank-notes {
+  margin: 0 0 12px;
   padding-left: 1.2em;
   color: var(--muted);
   font-size: 0.9rem;
@@ -720,17 +742,9 @@ h2 {
   color: #999;
 }
 
-/* フッター */
-.site-footer {
-  padding-top: 8px;
+/* ページ末尾の余白（フッターなし） */
+#app {
   padding-bottom: 32px;
-  font-size: 0.85rem;
-  color: var(--muted);
-}
-
-.site-footer ul {
-  margin: 0;
-  padding-left: 1.2em;
 }
 
 /* スマホ幅: 表を縦積みにする */
@@ -740,8 +754,7 @@ h2 {
   }
 
   .site-header,
-  #app,
-  .site-footer {
+  #app {
     padding-left: 10px;
     padding-right: 10px;
   }
