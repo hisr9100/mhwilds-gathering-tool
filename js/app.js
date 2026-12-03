@@ -410,7 +410,7 @@
     var head = el('div', 'result-head');
     var title = el('h3', 'result-title');
     title.appendChild(el('span', 'rank', r.rank + '位'));
-    title.appendChild(el('span', 'result-text', '：' + r.restField + '・' + r.restEnvLabel + 'で休憩'));
+    title.appendChild(el('span', 'result-text', '：' + r.restField + '・' + r.restEnvLabel + '・夜で休憩'));
     head.appendChild(title);
 
     var scores = el('div', 'scores');
