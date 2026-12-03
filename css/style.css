@@ -96,16 +96,61 @@ a {
   background: rgba(0, 0, 0, 0.45);
 }
 
-.help-head {
+/* 見出しとタブはスクロールしても上に固定 */
+.help-top {
   position: sticky;
   top: 0;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+}
+
+.help-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 12px 16px;
+  padding: 12px 16px 6px;
+}
+
+.help-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 0 16px;
+}
+
+.help-tab {
+  font: inherit;
+  font-size: 0.95rem;
+  padding: 6px 14px;
+  margin-bottom: -1px;
+  border: 1px solid transparent;
+  border-bottom: none;
+  border-radius: 6px 6px 0 0;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.help-tab:hover {
+  color: var(--accent-dark);
+  background: #faf3e6;
+}
+
+.help-tab[aria-selected="true"] {
+  color: var(--accent-dark);
+  font-weight: bold;
   background: var(--panel);
-  border-bottom: 1px solid var(--border);
+  border-color: var(--border);
+}
+
+.help-body[hidden] {
+  display: none;
+}
+
+.help-premise {
+  margin: 0 0 10px;
+  font-size: 0.9rem;
+  color: var(--warn-text);
 }
 
 .help-head h2 {

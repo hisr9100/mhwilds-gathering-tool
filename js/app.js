@@ -539,6 +539,33 @@
       button.focus();
     }
 
+    // タブ切り替え（左右キーでも移動できる）
+    var tabs = Array.prototype.slice.call(dialog.querySelectorAll('[role="tab"]'));
+    function selectTab(tab, focus) {
+      tabs.forEach(function (t) {
+        var selected = t === tab;
+        t.setAttribute('aria-selected', selected ? 'true' : 'false');
+        t.tabIndex = selected ? 0 : -1;
+        var panel = document.getElementById(t.getAttribute('aria-controls'));
+        if (panel) panel.hidden = !selected;
+      });
+      if (focus) tab.focus();
+    }
+    tabs.forEach(function (tab, i) {
+      tab.addEventListener('click', function () { selectTab(tab, false); });
+      tab.addEventListener('keydown', function (ev) {
+        var next = null;
+        if (ev.key === 'ArrowRight') next = tabs[(i + 1) % tabs.length];
+        else if (ev.key === 'ArrowLeft') next = tabs[(i - 1 + tabs.length) % tabs.length];
+        else if (ev.key === 'Home') next = tabs[0];
+        else if (ev.key === 'End') next = tabs[tabs.length - 1];
+        if (next) {
+          ev.preventDefault();
+          selectTab(next, true);
+        }
+      });
+    });
+
     button.addEventListener('click', open);
     if (closeButton) closeButton.addEventListener('click', close);
     // ダイアログの外側（背景）をクリックしたら閉じる

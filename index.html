@@ -50,11 +50,17 @@
   </main>
 
   <dialog id="help-dialog" class="help-dialog" aria-labelledby="help-title">
-    <div class="help-head">
-      <h2 id="help-title">使い方</h2>
-      <button type="button" id="help-close-button" class="help-close" aria-label="閉じる">×</button>
+    <div class="help-top">
+      <div class="help-head">
+        <h2 id="help-title">ヘルプ</h2>
+        <button type="button" id="help-close-button" class="help-close" aria-label="閉じる">×</button>
+      </div>
+      <div class="help-tabs" role="tablist" aria-label="ヘルプの項目">
+        <button type="button" class="help-tab" role="tab" id="help-tab-usage" aria-controls="help-panel-usage" aria-selected="true">使い方</button>
+        <button type="button" class="help-tab" role="tab" id="help-tab-rest" aria-controls="help-panel-rest" aria-selected="false" tabindex="-1">休憩のやり方</button>
+      </div>
     </div>
-    <div class="help-body">
+    <div class="help-body" role="tabpanel" id="help-panel-usage" aria-labelledby="help-tab-usage">
       <ol class="help-steps">
         <li>
           <strong>採集アイテム選択</strong>
@@ -87,6 +93,33 @@
         </li>
       </ol>
       <p class="help-note">選択した内容はブラウザに保存され、次に開いたときに復元されます。</p>
+    </div>
+    <div class="help-body" role="tabpanel" id="help-panel-rest" aria-labelledby="help-tab-rest" hidden>
+      <p class="help-premise">※素材採集依頼が解放済みであることが前提です。</p>
+      <ol class="help-steps">
+        <li>
+          <strong>夜を指定してキャンプで休憩する</strong>
+          <p>クエストに出る前や、拠点バフを付けるついでに挟めばOKです。</p>
+        </li>
+        <li>
+          <strong>7分過ごす（実時間）</strong>
+          <ul>
+            <li>夜休憩から7分たつと深夜（午前0時）になり、収穫が1回進みます。</li>
+            <li>狩り・採取・拠点での放置、どれでもOKです。</li>
+            <li>リザルト画面での放置と、マップ移動の暗転ロードは7分に含まれません。</li>
+            <li>深夜になったかは、フィールドマップの環境サマリーか、画面左下の環境時計で確認できます。</li>
+          </ul>
+        </li>
+        <li>
+          <strong>もう一度、夜を指定して休憩する</strong>
+          <p>休憩で翌日に進むので、ここでも収穫が1回進みます。つまり7分で収穫が2回進みます。持ち物交換や支援も更新されます。</p>
+        </li>
+        <li>
+          <strong>1〜3を繰り返す</strong>
+          <p>休憩4回で採集依頼が満杯になります。ロード等を除いて約28分で済みます。タルコロ券は、夜休憩3回ほどで支援船から受け取れるチャンスが来ます。7分タイマーを使うと管理が楽です。</p>
+        </li>
+      </ol>
+      <p class="help-note">出典：Kei 広域笛ch「【爆速ナタ】今すぐできる！採取も連打もしないアイテム収集術とは？【モンハンワイルズ】」</p>
     </div>
   </dialog>
 
