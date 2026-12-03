@@ -345,13 +345,11 @@ h2 {
   padding: 12px 16px;
 }
 
-/* 休憩タイマー */
-.timer-panel.is-running {
-  border-color: var(--accent);
-}
-
+/* 休憩タイマー（ウィンドウの中身） */
 .timer-count {
-  font-size: 0.9rem;
+  min-height: 1.2em;
+  margin-bottom: 2px;
+  font-size: 0.88rem;
   font-weight: bold;
   color: var(--accent-dark);
 }
@@ -810,12 +808,26 @@ h2 {
   color: #999;
 }
 
-/* 一番上に戻るボタン（右下に固定。非表示中はフォーカスも当たらない） */
-.back-to-top {
+/* 右下のフロートボタン置き場（上：一番上に戻る、下：休憩タイマー）。
+   隙間はページのクリックを妨げない */
+.float-buttons {
   position: fixed;
   right: 16px;
   bottom: 16px;
-  z-index: 10;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.float-buttons > * {
+  pointer-events: auto;
+}
+
+/* 一番上に戻るボタン（非表示中は場所だけ残し、クリック・フォーカスの対象外） */
+.back-to-top {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -863,15 +875,140 @@ h2 {
   letter-spacing: 0.05em;
 }
 
+/* 休憩タイマーのフロートボタン。最小化中は残り時間を表示する */
+.timer-fab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 52px;
+  height: 52px;
+  padding: 0 16px;
+  border: 2px solid var(--accent);
+  border-radius: 26px;
+  background: #fff;
+  color: var(--accent-dark);
+  font: inherit;
+  font-weight: bold;
+  line-height: 1;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+}
+
+.timer-fab:hover {
+  background: #faf3e6;
+}
+
+.timer-fab:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.timer-fab-icon {
+  font-size: 1.15rem;
+}
+
+.timer-fab-text {
+  font-size: 0.9rem;
+}
+
+/* 計測中・一時停止中は残り時間を大きめの数字で */
+.timer-fab.is-active .timer-fab-text {
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.timer-fab.is-running {
+  background: var(--accent);
+  color: #fff;
+}
+
+.timer-fab.is-running:hover {
+  background: var(--accent-dark);
+}
+
+/* 7分たったら赤で点滅させて気づかせる */
+.timer-fab.is-finished {
+  border-color: var(--warn-text);
+  background: var(--warn-text);
+  color: #fff;
+  animation: timer-fab-blink 1s ease-in-out infinite;
+}
+
+@keyframes timer-fab-blink {
+  50% { box-shadow: 0 0 0 6px rgba(161, 42, 31, 0.3); }
+}
+
+/* 休憩タイマーのウィンドウ（タイマーボタンのすぐ上に浮かべる。開いている間は TOP ボタンより手前） */
+.timer-window {
+  position: fixed;
+  right: 16px;
+  bottom: 78px;
+  z-index: 30;
+  width: min(380px, calc(100% - 32px));
+  max-height: calc(100% - 94px);
+  overflow-y: auto;
+  background: var(--panel);
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
+}
+
+.timer-window[hidden] {
+  display: none;
+}
+
+.timer-window-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 8px 6px 14px;
+  border-bottom: 1px solid var(--border);
+  background: #faf3e6;
+  border-radius: 8px 8px 0 0;
+}
+
+.timer-window-head h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.timer-minimize {
+  font: inherit;
+  font-size: 1.2rem;
+  font-weight: bold;
+  line-height: 1;
+  width: 36px;
+  height: 32px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.timer-minimize:hover {
+  background: #f1ede3;
+}
+
+.timer-window-body {
+  padding: 10px 14px 12px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .back-to-top {
     transition: none;
   }
+
+  .timer-fab.is-finished {
+    animation: none;
+  }
 }
 
-/* ページ末尾の余白（フッターなし）。一番下までスクロールしても戻るボタンが結果に重ならない高さ */
+/* ページ末尾の余白（フッターなし）。一番下までスクロールしても右下のボタンが結果に重ならない高さ */
 #app {
-  padding-bottom: 84px;
+  padding-bottom: 150px;
 }
 
 /* スマホ幅: 表を縦積みにする */

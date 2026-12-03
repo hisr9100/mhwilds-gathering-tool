@@ -171,7 +171,7 @@
     var time = core.formatTime(rest);
     els.display.textContent = time;
     els.display.classList.toggle('is-finished', state.status === 'finished');
-    els.section.classList.toggle('is-running', state.status === 'running');
+    renderFab(time);
 
     els.start.textContent = state.status === 'paused' ? '再開' : 'スタート';
     els.start.disabled = state.status === 'running';
@@ -189,6 +189,54 @@
     else if (state.status === 'paused') document.title = '⏸ ' + time + ' | ' + baseTitle;
     else if (state.status === 'finished') document.title = '⏰ 7分たちました | ' + baseTitle;
     else document.title = baseTitle;
+  }
+
+  // フロートボタン：未開始は「⏱ タイマー」、計測中・一時停止中・経過後は残り時間を出す
+  function renderFab(time) {
+    var s = state.status;
+    var icon = '⏱';
+    var text = 'タイマー';
+    var label = '休憩タイマー';
+    if (s === 'running') {
+      text = time;
+      label = '休憩タイマー 計測中 残り' + time;
+    } else if (s === 'paused') {
+      icon = '⏸';
+      text = time;
+      label = '休憩タイマー 一時停止中 残り' + time;
+    } else if (s === 'finished') {
+      icon = '⏰';
+      text = '0:00';
+      label = '休憩タイマー 7分たちました';
+    }
+    els.fabIcon.textContent = icon;
+    els.fabText.textContent = text;
+    els.fab.classList.toggle('is-active', s !== 'idle');
+    els.fab.classList.toggle('is-running', s === 'running');
+    els.fab.classList.toggle('is-finished', s === 'finished');
+    var open = !els.window.hidden;
+    els.fab.setAttribute('aria-expanded', open ? 'true' : 'false');
+    els.fab.setAttribute('aria-label', label + (open ? '（ウィンドウを最小化）' : '（ウィンドウを開く）'));
+  }
+
+  // ---------- ウィンドウの開閉 ----------
+
+  function openWindow() {
+    els.window.hidden = false;
+    render();
+    // 次に押すボタンへフォーカスを移す
+    (els.start.disabled ? els.pause : els.start).focus();
+  }
+
+  function minimizeWindow() {
+    els.window.hidden = true;
+    render();
+    els.fab.focus();
+  }
+
+  function onFabClick() {
+    if (els.window.hidden) openWindow();
+    else minimizeWindow();
   }
 
   // ---------- 計測 ----------
@@ -253,7 +301,11 @@
   // ---------- 初期化 ----------
 
   function init() {
-    els.section = document.getElementById('timer-section');
+    els.window = document.getElementById('timer-window');
+    els.minimize = document.getElementById('timer-minimize');
+    els.fab = document.getElementById('timer-fab');
+    els.fabIcon = document.getElementById('timer-fab-icon');
+    els.fabText = document.getElementById('timer-fab-text');
     els.display = document.getElementById('timer-display');
     els.start = document.getElementById('timer-start');
     els.pause = document.getElementById('timer-pause');
@@ -263,12 +315,21 @@
     els.sound = document.getElementById('timer-sound');
     els.soundTest = document.getElementById('timer-sound-test');
     els.notify = document.getElementById('timer-notify');
-    if (!els.section || !core) return;
+    if (!els.window || !els.fab || !core) return;
 
     load();
     els.sound.checked = soundOn;
     els.notify.checked = notifyOn;
 
+    els.fab.addEventListener('click', onFabClick);
+    els.minimize.addEventListener('click', minimizeWindow);
+    // ウィンドウ内で Esc を押したら最小化
+    els.window.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape') {
+        ev.preventDefault();
+        minimizeWindow();
+      }
+    });
     els.start.addEventListener('click', onStart);
     els.pause.addEventListener('click', onPause);
     els.reset.addEventListener('click', onReset);
