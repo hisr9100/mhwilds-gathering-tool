@@ -949,23 +949,21 @@ h2 {
   50% { box-shadow: 0 0 0 6px rgba(161, 42, 31, 0.3); }
 }
 
-/* 休憩タイマーのウィンドウ（タイマーボタンのすぐ上に浮かべる。開いている間は TOP ボタンより手前） */
+/* 休憩タイマーのウィンドウ（画面中央のモーダル。背景クリックで閉じる判定のため dialog 自体は余白なし） */
 .timer-window {
-  position: fixed;
-  right: 16px;
-  bottom: 78px;
-  z-index: 30;
-  width: min(380px, calc(100% - 32px));
-  max-height: calc(100% - 94px);
+  width: min(380px, calc(100% - 24px));
+  max-height: calc(100% - 48px);
   overflow-y: auto;
+  padding: 0;
+  color: var(--text);
   background: var(--panel);
   border: 1px solid var(--accent);
   border-radius: 8px;
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
 }
 
-.timer-window[hidden] {
-  display: none;
+.timer-window::backdrop {
+  background: rgba(0, 0, 0, 0.45);
 }
 
 .timer-window-head {
@@ -976,7 +974,6 @@ h2 {
   padding: 8px 8px 6px 14px;
   border-bottom: 1px solid var(--border);
   background: #faf3e6;
-  border-radius: 8px 8px 0 0;
 }
 
 .timer-window-head h2 {

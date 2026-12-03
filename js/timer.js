@@ -214,29 +214,46 @@
     els.fab.classList.toggle('is-active', s !== 'idle');
     els.fab.classList.toggle('is-running', s === 'running');
     els.fab.classList.toggle('is-finished', s === 'finished');
-    var open = !els.window.hidden;
+    var open = isWindowOpen();
     els.fab.setAttribute('aria-expanded', open ? 'true' : 'false');
     els.fab.setAttribute('aria-label', label + (open ? '（ウィンドウを最小化）' : '（ウィンドウを開く）'));
   }
 
   // ---------- ウィンドウの開閉 ----------
 
+  // モーダル（<dialog>）で開く。<dialog> 非対応のブラウザでは open 属性で表示する
+  function isWindowOpen() {
+    return els.window.hasAttribute('open');
+  }
+
   function openWindow() {
-    els.window.hidden = false;
+    if (isWindowOpen()) return;
+    if (typeof els.window.showModal === 'function') els.window.showModal();
+    else els.window.setAttribute('open', '');
     render();
     // 次に押すボタンへフォーカスを移す
     (els.start.disabled ? els.pause : els.start).focus();
   }
 
+  // 閉じた後の表示更新とフォーカス移動は close イベント（onWindowClosed）で行う
   function minimizeWindow() {
-    els.window.hidden = true;
+    if (!isWindowOpen()) return;
+    if (typeof els.window.close === 'function') {
+      els.window.close();
+    } else {
+      els.window.removeAttribute('open');
+      onWindowClosed();
+    }
+  }
+
+  function onWindowClosed() {
     render();
     els.fab.focus();
   }
 
   function onFabClick() {
-    if (els.window.hidden) openWindow();
-    else minimizeWindow();
+    if (isWindowOpen()) minimizeWindow();
+    else openWindow();
   }
 
   // ---------- 計測 ----------
@@ -323,12 +340,11 @@
 
     els.fab.addEventListener('click', onFabClick);
     els.minimize.addEventListener('click', minimizeWindow);
-    // ウィンドウ内で Esc を押したら最小化
-    els.window.addEventListener('keydown', function (ev) {
-      if (ev.key === 'Escape') {
-        ev.preventDefault();
-        minimizeWindow();
-      }
+    // Esc はブラウザ標準でダイアログを閉じる。どの方法で閉じても close イベントで後始末する
+    els.window.addEventListener('close', onWindowClosed);
+    // 背景（ダイアログの外側）をクリックしたら最小化
+    els.window.addEventListener('click', function (ev) {
+      if (ev.target === els.window) minimizeWindow();
     });
     els.start.addEventListener('click', onStart);
     els.pause.addEventListener('click', onPause);

@@ -50,8 +50,8 @@
     </section>
   </main>
 
-  <!-- 休憩タイマーのウィンドウ（フロートボタンで開閉。ページを操作しながら使えるようモーダルにはしない） -->
-  <section id="timer-window" class="timer-window" role="dialog" aria-labelledby="timer-title" hidden>
+  <!-- 休憩タイマーのウィンドウ（フロートボタンで開くモーダル。［－］・Esc・背景クリックで最小化） -->
+  <dialog id="timer-window" class="timer-window" aria-labelledby="timer-title">
     <div class="timer-window-head">
       <h2 id="timer-title">休憩タイマー（7分）</h2>
       <button type="button" id="timer-minimize" class="timer-minimize" aria-label="最小化" title="最小化">－</button>
@@ -73,7 +73,7 @@
         <label class="timer-option"><input type="checkbox" id="timer-notify">ブラウザの通知も出す</label>
       </div>
     </div>
-  </section>
+  </dialog>
 
   <!-- 右下のフロートボタン（上：一番上に戻る、下：休憩タイマー） -->
   <div class="float-buttons">
