@@ -827,6 +827,29 @@ h2 {
   font-weight: bold;
 }
 
+/* 4位以下は折り畳み、下の「すべて表示」で開く */
+.results-more[hidden] {
+  display: none;
+}
+
+.results-more-wrap {
+  text-align: center;
+}
+
+.results-more-button {
+  width: 100%;
+  max-width: 360px;
+}
+
+.result-card:focus {
+  outline: none;
+}
+
+.result-card:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+
 .results.is-stale {
   opacity: 0.45;
 }

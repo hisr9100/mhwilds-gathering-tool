@@ -499,6 +499,34 @@
     return card;
   }
 
+  // 最初から表示する順位（これより下は折り畳む）
+  var VISIBLE_RANK = 3;
+
+  // 折り畳んだ結果を開くボタン。開いたらボタンは消し、開いた先頭のカードへフォーカスを移す
+  function buildShowAllButton(more) {
+    var count = more.children.length;
+    var wrap = el('div', 'results-more-wrap');
+    var button = el('button', 'btn btn-secondary results-more-button', 'すべて表示（残り' + count + '件）');
+    button.type = 'button';
+    button.setAttribute('aria-expanded', 'false');
+    button.setAttribute('aria-controls', 'results-more');
+    button.addEventListener('click', function () {
+      more.hidden = false;
+      wrap.parentNode.removeChild(wrap);
+      var first = more.firstElementChild;
+      if (first) {
+        first.setAttribute('tabindex', '-1');
+        try {
+          first.focus({ preventScroll: true });
+        } catch (e) {
+          first.focus();
+        }
+      }
+    });
+    wrap.appendChild(button);
+    return wrap;
+  }
+
   function run() {
     // 結果を描画できたときだけ hasRun を立てる（未選択・エラー時は古い結果も消す）
     hasRun = false;
@@ -544,12 +572,28 @@
     setStatus(msg, kind);
 
     var showPriority = priority.length > 0;
+    // 上位3位（同点で4件以上になるときはそのすべて）だけ表示し、残りは「すべて表示」で開く
+    var more = null;
     results.forEach(function (r) {
-      els.results.appendChild(buildResultCard(r, {
+      var card = buildResultCard(r, {
         showTop: !allTied,
         showPriority: showPriority
-      }));
+      });
+      if (r.rank <= VISIBLE_RANK) {
+        els.results.appendChild(card);
+        return;
+      }
+      if (!more) {
+        more = el('div', 'results-more');
+        more.id = 'results-more';
+        more.hidden = true;
+      }
+      more.appendChild(card);
     });
+    if (more) {
+      els.results.appendChild(more);
+      els.results.appendChild(buildShowAllButton(more));
+    }
     hasRun = true;
     setShareVisible(true);
     scrollToResults();
