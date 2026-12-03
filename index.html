@@ -4,6 +4,23 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>採集アイテム検索ツール（モンハンワイルズ 素材採集依頼）</title>
+  <meta name="description" content="モンスターハンターワイルズの素材採集依頼で、欲しいアイテムが取れやすくなる休憩場所と環境の指定を探すツールです。">
+  <!-- 共有リンクのプレビュー（OGP）。og:url・og:image は公開先の絶対URL。公開先を変えたらここも直す -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="採集アイテム検索ツール">
+  <meta property="og:title" content="採集アイテム検索ツール（モンハンワイルズ 素材採集依頼）">
+  <meta property="og:description" content="欲しいアイテムが取れやすくなる休憩場所と環境の指定を探します。7分休憩タイマー付き。">
+  <meta property="og:url" content="https://hisr9100.github.io/mhwilds-gathering-tool/">
+  <meta property="og:image" content="https://hisr9100.github.io/mhwilds-gathering-tool/images/ogp.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="採集アイテム検索ツール：欲しいアイテムが取れやすい休憩場所と環境を探す">
+  <meta property="og:locale" content="ja_JP">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- ダークモード対応（ブラウザ標準の部品・スクロールバーも OS の設定に合わせる） -->
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f5f3ee" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1c1a17" media="(prefers-color-scheme: dark)">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -86,6 +103,7 @@
         <label class="timer-option"><input type="checkbox" id="timer-sound" checked>終了時に音を鳴らす</label>
         <button type="button" id="timer-sound-test" class="btn btn-small btn-secondary">音を試す</button>
         <label class="timer-option"><input type="checkbox" id="timer-notify">ブラウザの通知も出す</label>
+        <label class="timer-option" id="timer-wakelock-option" hidden><input type="checkbox" id="timer-wakelock" checked>計測中は画面を消さない</label>
       </div>
     </div>
   </dialog>

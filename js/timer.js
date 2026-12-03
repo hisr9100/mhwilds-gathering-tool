@@ -12,6 +12,9 @@
   var state;
   var soundOn = true;
   var notifyOn = false;
+  var wakeLockOn = true;
+  var wakeLock = null;
+  var wakeLockPending = false;
   var displayInterval = null;
   var finishTimeout = null;
   var audioCtx = null;
@@ -25,7 +28,7 @@
 
   function save() {
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ timer: state, sound: soundOn, notify: notifyOn }));
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ timer: state, sound: soundOn, notify: notifyOn, wakeLock: wakeLockOn }));
     } catch (e) {
       // 保存できない環境ではそのまま動かす
     }
@@ -40,6 +43,7 @@
     }
     state = core.restore(saved && saved.timer, now());
     if (saved && typeof saved.sound === 'boolean') soundOn = saved.sound;
+    if (saved && typeof saved.wakeLock === 'boolean') wakeLockOn = saved.wakeLock;
     // 通知は許可が残っているときだけ有効のまま戻す
     if (saved && saved.notify === true && notificationPermission() === 'granted') notifyOn = true;
   }
@@ -140,6 +144,43 @@
       if (p && typeof p.then === 'function') p.then(apply);
     } catch (e) {
       apply('denied');
+    }
+  }
+
+  // ---------- 画面のスリープ防止（Wake Lock） ----------
+
+  function wakeLockSupported() {
+    return !!(navigator.wakeLock && typeof navigator.wakeLock.request === 'function');
+  }
+
+  // 計測中で画面が見えているあいだだけ画面を点けたままにする。
+  // ページが裏に回るとブラウザが自動で解除するので、表に戻ったときにここを呼んで取り直す。
+  function syncWakeLock() {
+    if (!wakeLockSupported()) return;
+    var want = wakeLockOn && state.status === 'running' && !document.hidden;
+    if (want && !wakeLock && !wakeLockPending) {
+      wakeLockPending = true;
+      navigator.wakeLock.request('screen').then(function (lock) {
+        wakeLockPending = false;
+        wakeLock = lock;
+        lock.addEventListener('release', function () {
+          if (wakeLock === lock) wakeLock = null;
+        });
+        // 取得を待つあいだに一時停止などされていたら、ここで合わせ直す
+        syncWakeLock();
+      }, function () {
+        // 省電力モードなどで取れないときは、スリープ防止なしで続ける
+        wakeLockPending = false;
+      });
+    } else if (!want && wakeLock) {
+      var held = wakeLock;
+      wakeLock = null;
+      try {
+        var p = held.release();
+        if (p && typeof p.catch === 'function') p.catch(function () {});
+      } catch (e) {
+        // 解除に失敗しても動作には影響しない
+      }
     }
   }
 
@@ -266,6 +307,7 @@
   // 表示の更新とは別に、終了時刻ちょうどに1回だけ動くタイマーを置く（裏タブでも遅れにくい）
   function scheduleTimers() {
     stopTimers();
+    syncWakeLock();
     if (state.status !== 'running') return;
     displayInterval = window.setInterval(check, 250);
     finishTimeout = window.setTimeout(check, Math.max(0, state.endAt - now()) + 20);
@@ -276,6 +318,7 @@
     if (next !== state) {
       state = next;
       stopTimers();
+      syncWakeLock();
       save();
       render();
       if (soundOn) playAlarm();
@@ -332,11 +375,18 @@
     els.sound = document.getElementById('timer-sound');
     els.soundTest = document.getElementById('timer-sound-test');
     els.notify = document.getElementById('timer-notify');
+    els.wakeLock = document.getElementById('timer-wakelock');
+    els.wakeLockOption = document.getElementById('timer-wakelock-option');
     if (!els.window || !els.fab || !core) return;
 
     load();
     els.sound.checked = soundOn;
     els.notify.checked = notifyOn;
+    // 画面のスリープ防止に対応していないブラウザでは選択肢ごと隠す
+    if (els.wakeLock && els.wakeLockOption) {
+      els.wakeLock.checked = wakeLockOn;
+      els.wakeLockOption.hidden = !wakeLockSupported();
+    }
 
     els.fab.addEventListener('click', onFabClick);
     els.minimize.addEventListener('click', minimizeWindow);
@@ -356,6 +406,13 @@
       save();
     });
     els.notify.addEventListener('change', onNotifyChange);
+    if (els.wakeLock) {
+      els.wakeLock.addEventListener('change', function () {
+        wakeLockOn = els.wakeLock.checked;
+        save();
+        syncWakeLock();
+      });
+    }
     // 計測中に再読み込みした場合も、ページを一度でも触れば終了時に音が鳴るよう準備しておく
     function prepareOnFirstInput() {
       if (soundOn) prepareAudio();
@@ -364,9 +421,10 @@
     }
     document.addEventListener('pointerdown', prepareOnFirstInput, true);
     document.addEventListener('keydown', prepareOnFirstInput, true);
-    // 裏タブから戻ったときにすぐ表示を合わせる
+    // 裏タブから戻ったときにすぐ表示を合わせ、画面のスリープ防止を取り直す
     document.addEventListener('visibilitychange', function () {
       if (!document.hidden && state.status === 'running') check();
+      syncWakeLock();
     });
 
     scheduleTimers();

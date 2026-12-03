@@ -127,7 +127,7 @@
 
   // ---------- 採集アイテム選択 ----------
 
-  // 採集アイテム選択のフィールド名の文字色
+  // 採集アイテム選択のフィールド名の文字色・枠線色
   var FIELD_COLORS = {
     '隔ての砂原': '#8B7C4B',
     '緋の森': '#718D54',
@@ -190,8 +190,8 @@
       var npc = data.npcs && data.npcs[field];
       var legend = el('legend', 'field-title', npc ? field + '(' + npc + ')' : field);
       if (FIELD_COLORS[field]) {
-        legend.style.color = FIELD_COLORS[field];
-        block.style.borderColor = FIELD_COLORS[field];
+        // 色は CSS 変数で渡し、文字色・枠線色は CSS 側で決める（ダークモードでは明るくする）
+        block.style.setProperty('--field-color', FIELD_COLORS[field]);
       }
       block.appendChild(legend);
 
