@@ -143,8 +143,20 @@ a {
   border-color: var(--border);
 }
 
-.help-body[hidden] {
-  display: none;
+/* タブの中身を同じマスに重ね、縦幅を長い方に固定する。
+   非表示のタブは場所だけ残して見えなくする（操作・読み上げの対象にもならない） */
+.help-panels {
+  display: grid;
+}
+
+.help-panels > .help-body {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+
+.help-panels > .help-body[hidden] {
+  display: block;
+  visibility: hidden;
 }
 
 .help-premise {

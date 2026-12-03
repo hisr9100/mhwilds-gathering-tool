@@ -560,6 +560,8 @@
         var panel = document.getElementById(t.getAttribute('aria-controls'));
         if (panel) panel.hidden = !selected;
       });
+      // 切り替えたタブは先頭から表示する
+      dialog.scrollTop = 0;
       if (focus) tab.focus();
     }
     tabs.forEach(function (tab, i) {
