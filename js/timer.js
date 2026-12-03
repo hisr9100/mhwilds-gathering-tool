@@ -342,7 +342,7 @@
     els.minimize.addEventListener('click', minimizeWindow);
     // Esc はブラウザ標準でダイアログを閉じる。どの方法で閉じても close イベントで後始末する
     els.window.addEventListener('close', onWindowClosed);
-    // 背景（ダイアログの外側）をクリックしたら最小化
+    // ウィンドウの外側（透明な背景）をクリックしたら最小化。右下のボタンの位置を押した場合もここで閉じる
     els.window.addEventListener('click', function (ev) {
       if (ev.target === els.window) minimizeWindow();
     });
