@@ -352,7 +352,15 @@
   function setStatus(message, kind) {
     clear(els.resultStatus);
     if (!message) return;
-    els.resultStatus.appendChild(el('p', 'status-msg' + (kind ? ' status-' + kind : ''), message));
+    var p = el('p', 'status-msg' + (kind ? ' status-' + kind : ''));
+    if (kind === 'warn') {
+      // 注意文の前に警告マーク（装飾なので読み上げ対象外）
+      var icon = el('span', 'status-icon', '⚠️');
+      icon.setAttribute('aria-hidden', 'true');
+      p.appendChild(icon);
+    }
+    p.appendChild(document.createTextNode(message));
+    els.resultStatus.appendChild(p);
   }
 
   function markStale() {

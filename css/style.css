@@ -536,10 +536,20 @@ h2 {
   background: var(--info-bg);
 }
 
+/* 注意（再実行の案内など）は黄色。エラーは赤のまま */
 .status-warn {
-  background: var(--warn-bg);
-  color: var(--warn-text);
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  background: #fff3cd;
+  color: #664d03;
+  border: 1px solid #f0d47a;
   font-weight: bold;
+}
+
+.status-icon {
+  flex: 0 0 auto;
+  font-weight: normal;
 }
 
 .status-error {
