@@ -191,11 +191,11 @@
     else document.title = baseTitle;
   }
 
-  // フロートボタン：未開始は「⏱ タイマー」、計測中・一時停止中・経過後は残り時間を出す
+  // フロートボタン：未開始はアイコンだけ、計測中・一時停止中・経過後は残り時間を出す
   function renderFab(time) {
     var s = state.status;
     var icon = '⏱';
-    var text = 'タイマー';
+    var text = '';
     var label = '休憩タイマー';
     if (s === 'running') {
       text = time;

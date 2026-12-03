@@ -908,8 +908,18 @@ h2 {
   font-size: 1.15rem;
 }
 
-.timer-fab-text {
-  font-size: 0.9rem;
+/* 未開始はアイコンだけの丸ボタン（TOP ボタンと同じ大きさ） */
+.timer-fab:not(.is-active) {
+  width: 52px;
+  padding: 0;
+}
+
+.timer-fab:not(.is-active) .timer-fab-icon {
+  font-size: 1.5rem;
+}
+
+.timer-fab-text:empty {
+  display: none;
 }
 
 /* 計測中・一時停止中は残り時間を大きめの数字で */
