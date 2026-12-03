@@ -3,7 +3,9 @@
 var MHW_DATA = {
   "source": "https://docs.google.com/spreadsheets/d/1-pg-y3zoID-gSP4PUyZZKnG7SNmJVykG6zHwnPChC7k (MHWilds 素材採集依頼まとめ / 取得日 2026-12-01)",
   "environments": ["豊穣期", "荒廃期", "異常気象"],
-  "fields": ["隔ての砂原", "緋の森", "油涌き谷", "氷霧の断崖", "竜都の跡形"],
+  "fields": ["竜都の跡形", "隔ての砂原", "氷霧の断崖", "緋の森", "油涌き谷"],
+  "fieldsNote": "fields は画面に並べる順。shareFields は共有URL（?i=...）で品目名を並べる順で、配布済みのリンクを壊さないよう変更しないこと。",
+  "shareFields": ["隔ての砂原", "緋の森", "油涌き谷", "氷霧の断崖", "竜都の跡形"],
   "wyveriaEnvNames": { "豊穣期": "竜の静寂", "荒廃期": "竜のまどろみ", "異常気象": "竜の目覚め" },
   "npcs": { "隔ての砂原": "ムタバ", "緋の森": "モモムックリ", "油涌き谷": "サバル", "氷霧の断崖": "アパル", "竜都の跡形": "ライシャ" },
   "starNote": "★の値 0.5=★½, 1=★1, 2=★2, 3=★3。null=不明。unconfirmed=true は未確認の品目。",

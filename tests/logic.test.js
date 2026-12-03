@@ -28,6 +28,12 @@
   function ok(cond, msg) { if (!cond) { throw new Error(msg || 'assertion failed'); } }
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function indexes(list) { return list.map(function (r) { return r.index; }); }
+  // 結果のパターン p から、フィールド名で1フィールド分の結果を取り出す（並び順に依存しない）
+  function F(p, field) {
+    var found = p.fields.filter(function (f) { return f.field === field; });
+    if (found.length !== 1) { throw new Error(field + ' の結果がない'); }
+    return found[0];
+  }
 
   var SUNA = '隔ての砂原', AKA = '緋の森', ABURA = '油涌き谷', HYO = '氷霧の断崖', RYU = '竜都の跡形';
   var HOU = '豊穣期', KOU = '荒廃期', IJO = '異常気象';
@@ -35,7 +41,11 @@
 
   // ---------- データ整合 ----------
   test('data: fields は5件', function () {
-    eq(DATA.fields, [SUNA, AKA, ABURA, HYO, RYU]);
+    eq(DATA.fields, [RYU, SUNA, HYO, AKA, ABURA]);
+  });
+  test('data: shareFields（共有URLの並び）は変えない。fields と同じフィールドの集合', function () {
+    eq(DATA.shareFields, [SUNA, AKA, ABURA, HYO, RYU]);
+    eq(DATA.shareFields.slice().sort(), DATA.fields.slice().sort());
   });
   test('data: restPatterns は12件で、各 result に5フィールドある', function () {
     eq(DATA.restPatterns.length, 12);
@@ -187,19 +197,19 @@
     eq(p.restEnvLabel, HOU);
     eq(p.priorityScore, 3); eq(p.totalScore, 6);
     eq(p.fields.map(function (f) { return f.field; }), DATA.fields);
-    eq(p.fields.map(function (f) { return f.env; }), [HOU, KOU, KOU, HOU, KOU]);
-    eq(p.fields.map(function (f) { return f.minutes; }), [70, 90, 10, 30, 50]);
-    eq(p.fields.map(function (f) { return f.envLabel; }), [HOU, KOU, KOU, HOU, '荒廃期（竜のまどろみ）']);
-    eq(p.fields[0].items, [{ key: K(SUNA, '薬草'), name: '薬草', image: 'images/items/薬草.png', stars: 3, starsText: '★3', unconfirmed: false, priority: true }]);
-    eq(p.fields[1].items, [{ key: K(AKA, 'ハチミツ'), name: 'ハチミツ', image: 'images/items/ハチミツ.png', stars: 3, starsText: '★3', unconfirmed: false, priority: false }]);
-    eq(p.fields[2].items, []); eq(p.fields[3].items, []); eq(p.fields[4].items, []);
+    eq([SUNA, AKA, ABURA, HYO, RYU].map(function (f) { return F(p, f).env; }), [HOU, KOU, KOU, HOU, KOU]);
+    eq([SUNA, AKA, ABURA, HYO, RYU].map(function (f) { return F(p, f).minutes; }), [70, 90, 10, 30, 50]);
+    eq([SUNA, AKA, ABURA, HYO, RYU].map(function (f) { return F(p, f).envLabel; }), [HOU, KOU, KOU, HOU, '荒廃期（竜のまどろみ）']);
+    eq(F(p, SUNA).items, [{ key: K(SUNA, '薬草'), name: '薬草', image: 'images/items/薬草.png', stars: 3, starsText: '★3', unconfirmed: false, priority: true }]);
+    eq(F(p, AKA).items, [{ key: K(AKA, 'ハチミツ'), name: 'ハチミツ', image: 'images/items/ハチミツ.png', stars: 3, starsText: '★3', unconfirmed: false, priority: false }]);
+    eq(F(p, ABURA).items, []); eq(F(p, HYO).items, []); eq(F(p, RYU).items, []);
   });
   test('詳細: ★½ の表示（砂原ハチミツ 異常気象=0.5, パターン2）', function () {
     var r = L.evaluatePatterns(DATA, [K(SUNA, 'ハチミツ')], ['ハチミツ']);
     var p = r.filter(function (x) { return x.index === 2; })[0];
-    eq(p.fields[0].env, IJO);
-    eq(p.fields[0].items[0].stars, 0.5);
-    eq(p.fields[0].items[0].starsText, '★½');
+    eq(F(p, SUNA).env, IJO);
+    eq(F(p, SUNA).items[0].stars, 0.5);
+    eq(F(p, SUNA).items[0].starsText, '★½');
     eq(p.priorityScore, 0.5);
   });
   test('詳細: restEnvLabel は竜都以外の休憩では env のまま、全パターンで一致', function () {
@@ -209,19 +219,19 @@
   test('詳細: 竜都フィールドの envLabel（パターン1は異常気象）', function () {
     var r = L.evaluatePatterns(DATA, [], []);
     var p = r.filter(function (x) { return x.index === 1; })[0];
-    eq(p.fields[4].env, IJO);
-    eq(p.fields[4].envLabel, '異常気象（竜の目覚め）');
-    eq(p.fields[4].minutes, 10);
+    eq(F(p, RYU).env, IJO);
+    eq(F(p, RYU).envLabel, '異常気象（竜の目覚め）');
+    eq(F(p, RYU).minutes, 10);
     var q = r.filter(function (x) { return x.index === 3; })[0];
-    eq(q.fields[4].envLabel, '豊穣期（竜の静寂）');
-    eq(q.fields[0].envLabel, KOU);
+    eq(F(q, RYU).envLabel, '豊穣期（竜の静寂）');
+    eq(F(q, SUNA).envLabel, KOU);
   });
   test('詳細: unconfirmed 指定のある品目だけ true', function () {
     var d = clone(DATA);
     d.items[ABURA].filter(function (i) { return i.name === '火薬草'; })[0].unconfirmed = true;
     var r = L.evaluatePatterns(d, [K(ABURA, '火薬草'), K(SUNA, '火薬草')], []);
-    r[0].fields[2].items.forEach(function (i) { eq(i.unconfirmed, true); });
-    r[0].fields[0].items.forEach(function (i) { eq(i.unconfirmed, false); });
+    F(r[0], ABURA).items.forEach(function (i) { eq(i.unconfirmed, true); });
+    F(r[0], SUNA).items.forEach(function (i) { eq(i.unconfirmed, false); });
   });
 
   // ---------- データ修正の反映 ----------
@@ -244,7 +254,7 @@
     var r = L.evaluatePatterns(NULL_DATA, [key], ['テスト不明品']);
     eq(r.length, 12);
     r.forEach(function (p) {
-      var it = p.fields[4].items[0];
+      var it = F(p, RYU).items[0];
       eq(it.stars, null); eq(it.starsText, '不明'); eq(it.unconfirmed, true); eq(it.priority, true);
       eq(p.priorityScore, 0); eq(p.totalScore, 0);
     });
@@ -276,7 +286,7 @@
     var b = L.evaluatePatterns(DATA, [K(SUNA, '薬草')], ['薬草']);
     eq(a, b);
     eq(a[0].totalScore, 3); eq(a[0].priorityScore, 3);
-    eq(a[0].fields[0].items.length, 1);
+    eq(F(a[0], SUNA).items.length, 1);
   });
   test('Set 入力でも配列と同じ結果', function () {
     var sel = [K(SUNA, '薬草'), K(ABURA, 'ハチミツ')];
@@ -291,7 +301,7 @@
     // パターン0: 砂原豊3 + 竜都荒3 = 6
     var p0 = r.filter(function (x) { return x.index === 0; })[0];
     eq(p0.totalScore, 6);
-    eq(p0.fields[0].items.length, 1); eq(p0.fields[4].items.length, 1);
+    eq(F(p0, SUNA).items.length, 1); eq(F(p0, RYU).items.length, 1);
   });
   test('選択0件: 12件・全スコア0・index順・全件1位', function () {
     var r = L.evaluatePatterns(DATA, [], []);
@@ -313,7 +323,7 @@
   });
   test('1フィールド1品目: 同じフィールドの品目は最初に渡したものだけ使う', function () {
     var r = L.evaluatePatterns(DATA, [K(SUNA, 'ネムリ草'), K(SUNA, '薬草'), K(SUNA, 'ハチミツ')], []);
-    eq(r[0].fields[0].items.map(function (i) { return i.name; }), ['ネムリ草']);
+    eq(F(r[0], SUNA).items.map(function (i) { return i.name; }), ['ネムリ草']);
   });
 
   // ---------- 優先（品目名） ----------
@@ -323,14 +333,14 @@
     var p0 = r.filter(function (x) { return x.index === 0; })[0];
     eq(p0.priorityScore, 6);
     eq(p0.totalScore, 7);
-    eq(p0.fields[0].items[0].priority, true);
-    eq(p0.fields[4].items[0].priority, true);
-    eq(p0.fields[1].items[0].priority, false);
+    eq(F(p0, SUNA).items[0].priority, true);
+    eq(F(p0, RYU).items[0].priority, true);
+    eq(F(p0, AKA).items[0].priority, false);
   });
   test('priorityCandidates: 品目名で重複なし・フィールド名を集約・data 順', function () {
     var c = L.priorityCandidates(DATA, [K(RYU, 'ハチミツ'), K(AKA, '薬草'), K(SUNA, 'ハチミツ'), K(ABURA, '火薬草')]);
     eq(c, [
-      { name: 'ハチミツ', fields: [SUNA, RYU], unconfirmed: false },
+      { name: 'ハチミツ', fields: [RYU, SUNA], unconfirmed: false },
       { name: '薬草', fields: [AKA], unconfirmed: false },
       { name: '火薬草', fields: [ABURA], unconfirmed: false }
     ]);
@@ -340,7 +350,7 @@
   // ---------- sanitizeSelection ----------
   test('sanitizeSelection: 順序は data.fields→items 順・1フィールド1品目', function () {
     var s = L.sanitizeSelection(DATA, [K(RYU, 'ハチミツ'), K(AKA, 'ハチミツ'), K(SUNA, 'ネムリ草'), K(SUNA, '薬草')], []);
-    eq(s.selected, [K(SUNA, 'ネムリ草'), K(AKA, 'ハチミツ'), K(RYU, 'ハチミツ')]);
+    eq(s.selected, [K(RYU, 'ハチミツ'), K(SUNA, 'ネムリ草'), K(AKA, 'ハチミツ')]);
     eq(s.priority, []);
   });
   test('sanitizeSelection: 存在しないキー・重複を除去', function () {
@@ -381,10 +391,10 @@
   test('結果を書き換えても元データに影響しない', function () {
     var before = JSON.stringify(DATA);
     var r = L.evaluatePatterns(DATA, [K(SUNA, '薬草')], []);
-    r[0].fields[0].items[0].name = 'X';
-    r[0].fields[0].minutes = -1;
+    F(r[0], SUNA).items[0].name = 'X';
+    F(r[0], SUNA).minutes = -1;
     eq(JSON.stringify(DATA), before);
-    eq(L.evaluatePatterns(DATA, [K(SUNA, '薬草')], [])[0].fields[0].items[0].name, '薬草');
+    eq(F(L.evaluatePatterns(DATA, [K(SUNA, '薬草')], [])[0], SUNA).items[0].name, '薬草');
   });
 
   // ---------- 共有URL ----------
@@ -443,6 +453,19 @@
     eq(r.priority, ['薬草']);
   });
 
+  test('share: 画面の並び（fields）を変えても、共有URLは shareFields の順で読み書きする', function () {
+    // 並び替え前に配ったリンク: 隔ての砂原=薬草, 緋の森=空, 油涌き谷=ハチミツ
+    var old = '?i=' + encodeURIComponent('薬草') + ',,' + encodeURIComponent('ハチミツ');
+    var r = L.parseShareQuery(DATA, old);
+    eq(r.selected.slice().sort(), [K(SUNA, '薬草'), K(ABURA, 'ハチミツ')].sort());
+    eq(r.unknown, []);
+    eq(L.buildShareQuery(DATA, r.selected, []), old.slice(1));
+    // shareFields が無いデータでは fields の順を使う
+    var data = clone(DATA);
+    delete data.shareFields;
+    eq(L.buildShareQuery(data, [K(SUNA, '薬草')], []), 'i=,' + encodeURIComponent('薬草'));
+  });
+
   test('share: 他のパラメータと並んでいても読める', function () {
     var r = L.parseShareQuery(DATA, '?utm=x&i=' + encodeURIComponent('薬草') + '&v=2');
     eq(r.selected, [K(SUNA, '薬草')]);
@@ -476,20 +499,20 @@
   test('evaluatePatterns: 選択のないフィールドだけ suggestion が付き、★合計には入らない', function () {
     var r = L.evaluatePatterns(DATA, [K(SUNA, '薬草')], []);
     r.forEach(function (p) {
-      eq(p.fields[0].suggestion, null, '選択のあるフィールドには付かない');
-      p.fields.slice(1).forEach(function (f) {
+      eq(F(p, SUNA).suggestion, null, '選択のあるフィールドには付かない');
+      p.fields.filter(function (f) { return f.field !== SUNA; }).forEach(function (f) {
         var expected = L.bestItemsInField(DATA, f.field, f.env);
         eq(f.suggestion, expected, f.field);
         ok(f.suggestion !== null, f.field + ' におすすめがない');
       });
-      eq(p.totalScore, L.starValue(p.fields[0].items[0].stars), '★合計は選択品目だけ');
+      eq(p.totalScore, L.starValue(F(p, SUNA).items[0].stars), '★合計は選択品目だけ');
     });
   });
   test('evaluatePatterns: suggestion を書き換えても元データに影響しない', function () {
     var r = L.evaluatePatterns(DATA, [K(SUNA, '薬草')], []);
-    r[0].fields[1].suggestion.items[0].name = 'X';
+    F(r[0], AKA).suggestion.items[0].name = 'X';
     var again = L.evaluatePatterns(DATA, [K(SUNA, '薬草')], []);
-    ok(again[0].fields[1].suggestion.items[0].name !== 'X');
+    ok(F(again[0], AKA).suggestion.items[0].name !== 'X');
   });
 
   // ---------- 実行 ----------

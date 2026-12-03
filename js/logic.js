@@ -135,17 +135,24 @@
 
   // ---------- 共有URL ----------
   // 形式: ?i=<フィールド1の品目名>,<フィールド2の品目名>,...&p=<優先の品目名>,...
-  //   i … data.fields の順に、各フィールドで選んだ品目名（選ばないフィールドは空）。末尾の空は省略
+  //   i … data.shareFields の順に、各フィールドで選んだ品目名（選ばないフィールドは空）。末尾の空は省略
+  //       画面の並び（data.fields）を変えても配布済みのリンクが同じ選択を指すよう、共有用の順番は別に固定する
   //   p … 優先アイテムの品目名（任意）
   // 品目名は encodeURIComponent でエンコードし、区切りの「,」はそのまま使う。
   // 並び順ではなく品目名で持つので、データの並びが変わっても同じ選択を復元できる。
   const SHARE_ITEMS_PARAM = 'i';
   const SHARE_PRIORITY_PARAM = 'p';
 
+  // 共有URLでフィールドを並べる順（data.shareFields。無ければ data.fields）
+  function shareFieldOrder(data) {
+    if (data && Array.isArray(data.shareFields)) { return data.shareFields; }
+    return (data && Array.isArray(data.fields)) ? data.fields : [];
+  }
+
   function buildShareQuery(data, selectedKeys, priorityNames) {
     const index = buildItemIndex(data);
     const sel = sanitizeWithIndex(index, selectedKeys, priorityNames);
-    const fields = (data && Array.isArray(data.fields)) ? data.fields : [];
+    const fields = shareFieldOrder(data);
     const nameByField = {};
     sel.selected.forEach(function (key) {
       const entry = index.get(key);
@@ -191,7 +198,7 @@
     const rawItems = rawParam(search, SHARE_ITEMS_PARAM);
     if (rawItems === null) { return null; }
     const index = buildItemIndex(data);
-    const fields = (data && Array.isArray(data.fields)) ? data.fields : [];
+    const fields = shareFieldOrder(data);
     const keys = [];
     const unknown = [];
     decodeList(rawItems).forEach(function (name, i) {
