@@ -528,6 +528,34 @@
     }
   }
 
+  // ---------- 一番上に戻る ----------
+
+  // ［実行］で結果欄までスクロールしたときの位置（結果欄の上端）以降で表示し、それより上では隠す
+  function setupBackToTop() {
+    var button = document.getElementById('back-to-top');
+    var section = document.getElementById('result-section');
+    if (!button || !section) return;
+
+    function update() {
+      var scrollY = window.pageYOffset || document.documentElement.scrollTop || 0;
+      var threshold = section.getBoundingClientRect().top + scrollY;
+      // スクロール位置の端数で表示がちらつかないよう 1px の余裕を持たせる
+      button.classList.toggle('is-visible', scrollY >= threshold - 1);
+    }
+    // 位置の取得とクラスの付け外しだけなので、スクロールのたびに直接判定する
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    button.addEventListener('click', function () {
+      var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      try {
+        window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+      } catch (e) {
+        window.scrollTo(0, 0);
+      }
+    });
+    update();
+  }
+
   // ---------- ヘルプ ----------
 
   // ヘルプボタンで使い方のダイアログを開く。<dialog> 非対応のブラウザでは open 属性で表示する
@@ -591,6 +619,7 @@
 
   function init() {
     setupHelp();
+    setupBackToTop();
 
     els.error = document.getElementById('app-error');
     els.itemSelect = document.getElementById('item-select');
