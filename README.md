@@ -18,6 +18,7 @@
 - 優先★合計と全体★合計がどちらも同じ結果は同じ順位になります。全12通りが同点のときは上位3位の強調をせず、データ順に表示します。
 
 - ページ右上の「？ ヘルプ」ボタンで、画面上でも「使い方」と「休憩のやり方」（素材採集依頼を効率よく進める手順）をタブで確認できます。★の見方と順位の決め方は「使い方」タブにあります。竜都の跡形での休憩を除外していることは、結果欄の見出しの下に表示しています。
+- ページ上部の「休憩タイマー（7分）」で、夜休憩から深夜までの7分を計れます。一時停止・再開ができ、何回目の休憩かも数えます（4回で満杯の目安）。終了時は音（とブラウザ通知を許可した場合は通知）で知らせ、計測中はタブのタイトルに残り時間が出ます。ページを閉じても状態は保存されます。
 - 実行後に選択を変えた場合、結果は自動では再計算されません。「選択が変更されました。再度［実行］してください」と表示されるので、もう一度［実行］を押してください。
 - 選択状態はブラウザ（localStorage）に保存され、次に開いたときに復元されます。保存できない環境でもツールはそのまま使えます。
 
@@ -53,15 +54,18 @@ index.html          画面（ここを開く）
 css/style.css       スタイル（スマホ対応）
 js/app.js           画面の描画と操作
 js/logic.js         判定ロジック（window.MHWLogic）
+js/timer-core.js    休憩タイマーの状態計算（window.MHWTimerCore）
+js/timer.js         休憩タイマーの画面・音・通知
 data/data.js        データ（window.MHW_DATA）※唯一のデータ正本
 images/             環境アイコン（豊穣期・荒廃期・異常気象）
 images/items/       アイテム画像（品目名.png。data.js の image で指定）
 tests/logic.test.js 判定ロジックのテスト（Node.js とブラウザ（tests/test.html）共通）
-tests/test.html     判定ロジックのテストをブラウザで実行するページ
+tests/timer.test.js 休憩タイマーのテスト（Node.js とブラウザ（tests/test.html）共通）
+tests/test.html     判定ロジックと休憩タイマーのテストをブラウザで実行するページ
 README.md           この説明
 ```
 
-外部ライブラリ・ビルド・fetch・ES modules は使っていません。通常の `<script>` タグで `data/data.js` → `js/logic.js` → `js/app.js` の順に読み込みます。
+外部ライブラリ・ビルド・fetch・ES modules は使っていません。通常の `<script>` タグで `data/data.js` → `js/logic.js` → `js/app.js` → `js/timer-core.js` → `js/timer.js` の順に読み込みます。
 
 ## ローカルでの使い方
 
@@ -69,7 +73,7 @@ README.md           この説明
 
 ## テストの実行方法
 
-- Node.js がある場合：`node tests/logic.test.js`
+- Node.js がある場合：`node tests/logic.test.js` と `node tests/timer.test.js`
 - ブラウザの場合：`tests/test.html` をブラウザで開く
 
 ## GitHub Pages での公開手順

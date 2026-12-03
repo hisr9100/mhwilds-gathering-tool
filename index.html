@@ -19,6 +19,27 @@
     <div id="app-error" class="app-error" role="alert" hidden></div>
     <noscript><div class="app-error">このツールは JavaScript を使用します。JavaScript を有効にしてください。</div></noscript>
 
+    <section class="panel timer-panel" id="timer-section" aria-labelledby="timer-title">
+      <div class="panel-head">
+        <h2 id="timer-title">休憩タイマー（7分）</h2>
+        <span id="timer-count" class="timer-count"></span>
+      </div>
+      <div class="timer-main">
+        <div id="timer-display" class="timer-display" role="timer" aria-label="残り時間">7:00</div>
+        <div class="timer-buttons">
+          <button type="button" id="timer-start" class="btn btn-primary">スタート</button>
+          <button type="button" id="timer-pause" class="btn btn-secondary" disabled>一時停止</button>
+          <button type="button" id="timer-reset" class="btn btn-secondary">リセット</button>
+        </div>
+      </div>
+      <p id="timer-status" class="timer-status" aria-live="polite"></p>
+      <div class="timer-options">
+        <label class="timer-option"><input type="checkbox" id="timer-sound" checked>終了時に音を鳴らす</label>
+        <button type="button" id="timer-sound-test" class="btn btn-small btn-secondary">音を試す</button>
+        <label class="timer-option"><input type="checkbox" id="timer-notify">ブラウザの通知も出す</label>
+      </div>
+    </section>
+
     <section class="panel" id="select-section" aria-labelledby="select-title">
       <div class="panel-head">
         <h2 id="select-title">採集アイテム選択</h2>
@@ -139,6 +160,7 @@
         <li>
           <strong>2〜3を繰り返す</strong>
           <p>休憩4回で採集依頼が満杯になります。ロード等を除いて約28分で済みます。タルコロ券は、夜休憩3回ほどで支援船から受け取れるチャンスが来ます。7分タイマーを使うと管理が楽です。</p>
+          <p class="help-tip">このページ上部の「休憩タイマー（7分）」が使えます。休憩したら［スタート］、リザルト画面やロード中は［一時停止］してください。</p>
         </li>
       </ol>
       <p class="help-note">出典：<a href="https://www.youtube.com/watch?v=FCJFS-uDoFM" target="_blank" rel="noopener noreferrer">Kei 広域笛ch「【爆速ナタ】今すぐできる！採取も連打もしないアイテム収集術とは？【モンハンワイルズ】」</a></p>
@@ -149,5 +171,7 @@
   <script src="data/data.js"></script>
   <script src="js/logic.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/timer-core.js"></script>
+  <script src="js/timer.js"></script>
 </body>
 </html>
