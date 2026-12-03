@@ -133,6 +133,83 @@
     return sanitizeWithIndex(buildItemIndex(data), selectedKeys, priorityNames);
   }
 
+  // ---------- 共有URL ----------
+  // 形式: ?i=<フィールド1の品目名>,<フィールド2の品目名>,...&p=<優先の品目名>,...
+  //   i … data.fields の順に、各フィールドで選んだ品目名（選ばないフィールドは空）。末尾の空は省略
+  //   p … 優先アイテムの品目名（任意）
+  // 品目名は encodeURIComponent でエンコードし、区切りの「,」はそのまま使う。
+  // 並び順ではなく品目名で持つので、データの並びが変わっても同じ選択を復元できる。
+  const SHARE_ITEMS_PARAM = 'i';
+  const SHARE_PRIORITY_PARAM = 'p';
+
+  function buildShareQuery(data, selectedKeys, priorityNames) {
+    const index = buildItemIndex(data);
+    const sel = sanitizeWithIndex(index, selectedKeys, priorityNames);
+    const fields = (data && Array.isArray(data.fields)) ? data.fields : [];
+    const nameByField = {};
+    sel.selected.forEach(function (key) {
+      const entry = index.get(key);
+      nameByField[entry.field] = entry.item.name;
+    });
+    const names = fields.map(function (f) { return nameByField[f] || ''; });
+    while (names.length > 0 && names[names.length - 1] === '') { names.pop(); }
+    if (names.length === 0) { return ''; }
+    let query = SHARE_ITEMS_PARAM + '=' + names.map(encodeURIComponent).join(',');
+    if (sel.priority.length > 0) {
+      query += '&' + SHARE_PRIORITY_PARAM + '=' + sel.priority.map(encodeURIComponent).join(',');
+    }
+    return query;
+  }
+
+  // location.search などのクエリ文字列から1つのパラメータの生の値を取り出す（無ければ null）
+  function rawParam(search, name) {
+    const s = String(search || '').replace(/^\?/, '');
+    if (s === '') { return null; }
+    const parts = s.split('&');
+    for (let i = 0; i < parts.length; i++) {
+      const eq = parts[i].indexOf('=');
+      const key = eq < 0 ? parts[i] : parts[i].slice(0, eq);
+      if (key === name) { return eq < 0 ? '' : parts[i].slice(eq + 1); }
+    }
+    return null;
+  }
+
+  function decodeList(raw) {
+    if (raw === null || raw === '') { return []; }
+    return raw.split(',').map(function (part) {
+      try {
+        return decodeURIComponent(part.replace(/\+/g, ' '));
+      } catch (e) {
+        return null; // 壊れたエンコードは読めない品目として扱う
+      }
+    });
+  }
+
+  // 共有URLのクエリを選択状態に戻す。品目の指定（i）が無ければ null。
+  // 戻り値: { selected: 品目キー[], priority: 品目名[], unknown: 見つからなかった品目名[] }
+  function parseShareQuery(data, search) {
+    const rawItems = rawParam(search, SHARE_ITEMS_PARAM);
+    if (rawItems === null) { return null; }
+    const index = buildItemIndex(data);
+    const fields = (data && Array.isArray(data.fields)) ? data.fields : [];
+    const keys = [];
+    const unknown = [];
+    decodeList(rawItems).forEach(function (name, i) {
+      if (name === '') { return; }
+      if (name === null || i >= fields.length) {
+        unknown.push(name === null ? '（読めない文字）' : name);
+        return;
+      }
+      const key = itemKey(fields[i], name);
+      if (index.has(key)) { keys.push(key); } else { unknown.push(name); }
+    });
+    const priorityNames = decodeList(rawParam(search, SHARE_PRIORITY_PARAM)).filter(function (n) {
+      return typeof n === 'string' && n !== '';
+    });
+    const sel = sanitizeWithIndex(index, keys, priorityNames);
+    return { selected: sel.selected, priority: sel.priority, unknown: unknown };
+  }
+
   function evaluatePatterns(data, selectedKeys, priorityNames) {
     const index = buildItemIndex(data);
     const sel = sanitizeWithIndex(index, selectedKeys, priorityNames);
@@ -216,6 +293,8 @@
     getRestPatterns: getRestPatterns,
     evaluatePatterns: evaluatePatterns,
     sanitizeSelection: sanitizeSelection,
-    priorityCandidates: priorityCandidates
+    priorityCandidates: priorityCandidates,
+    buildShareQuery: buildShareQuery,
+    parseShareQuery: parseShareQuery
   };
 });

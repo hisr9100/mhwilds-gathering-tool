@@ -351,6 +351,11 @@
 
   function setStatus(message, kind) {
     clear(els.resultStatus);
+    addStatus(message, kind);
+  }
+
+  // 今のメッセージを消さずに、もう1つメッセージを足す
+  function addStatus(message, kind) {
     if (!message) return;
     var p = el('p', 'status-msg' + (kind ? ' status-' + kind : ''));
     if (kind === 'warn') {
@@ -365,6 +370,8 @@
 
   function markStale() {
     // 自動再計算はしない。古い結果は薄く表示し、再実行を案内する。
+    // 共有ボタンは結果と選択が一致しているときだけ出す
+    setShareVisible(false);
     els.results.classList.add('is-stale');
     setStatus('選択が変更されました。再度［実行］してください。', 'warn');
   }
@@ -466,6 +473,7 @@
   function run() {
     // 結果を描画できたときだけ hasRun を立てる（未選択・エラー時は古い結果も消す）
     hasRun = false;
+    setShareVisible(false);
     els.results.classList.remove('is-stale');
     clear(els.results);
 
@@ -514,7 +522,121 @@
       }));
     });
     hasRun = true;
+    setShareVisible(true);
     scrollToResults();
+  }
+
+  // ---------- 共有リンク ----------
+
+  var shareTipTimer = null;
+
+  function setShareVisible(visible) {
+    if (!els.shareButton) return;
+    els.shareButton.hidden = !visible;
+    if (!visible) hideShareTip();
+  }
+
+  // 今のページのURL（クエリ・ハッシュなし）。file:// でも使えるよう href から切り出す
+  function pageBaseUrl() {
+    return window.location.href.split(/[?#]/)[0];
+  }
+
+  function shareUrl() {
+    var query = logic.buildShareQuery(data, selected, priority);
+    return pageBaseUrl() + (query ? '?' + query : '');
+  }
+
+  // クリップボードへコピー。Clipboard API が使えない環境（http や file://）では古い方法で試す
+  function copyText(text, done) {
+    function fallback() {
+      var ok = false;
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-1000px';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        ok = document.execCommand('copy');
+      } catch (e) {
+        ok = false;
+      }
+      document.body.removeChild(ta);
+      done(ok);
+    }
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function' && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(function () { done(true); }, fallback);
+    } else {
+      fallback();
+    }
+  }
+
+  function showShareTip(message, isError) {
+    if (!els.shareTip) return;
+    if (shareTipTimer !== null) window.clearTimeout(shareTipTimer);
+    els.shareTip.textContent = message;
+    els.shareTip.classList.toggle('is-error', !!isError);
+    els.shareTip.hidden = false;
+    // 次の描画でクラスを付けてふわっと出す
+    window.setTimeout(function () { els.shareTip.classList.add('is-visible'); }, 0);
+    shareTipTimer = window.setTimeout(hideShareTip, 2500);
+  }
+
+  function hideShareTip() {
+    if (!els.shareTip) return;
+    if (shareTipTimer !== null) {
+      window.clearTimeout(shareTipTimer);
+      shareTipTimer = null;
+    }
+    els.shareTip.classList.remove('is-visible');
+    els.shareTip.hidden = true;
+  }
+
+  function onShareClick() {
+    var url = shareUrl();
+    copyText(url, function (ok) {
+      if (ok) {
+        showShareTip('リンクをコピーしました', false);
+      } else {
+        showShareTip('コピーできませんでした', true);
+        // 自動でコピーできないときは手でコピーしてもらう
+        window.prompt('このリンクをコピーしてください', url);
+      }
+    });
+  }
+
+  // 共有リンク（?i=...）で開かれたら、その選択を使う。
+  // 読み込んだらURLからクエリを消す（あとで選択を変えて再読み込みしたとき、共有時の選択に戻らないように）
+  function readSharedSelection() {
+    var shared = null;
+    try {
+      shared = logic.parseShareQuery(data, window.location.search);
+    } catch (e) {
+      shared = null;
+    }
+    if (!shared) return null;
+    selected = sortByDataOrder(shared.selected || []);
+    priority = shared.priority || [];
+    saveState();
+    try {
+      window.history.replaceState(null, '', pageBaseUrl() + window.location.hash);
+    } catch (e) {
+      // URLを書き換えられない環境ではそのままにする
+    }
+    return shared;
+  }
+
+  function reportSharedSelection(shared) {
+    if (selected.length === 0) {
+      setStatus('共有リンクのアイテムが見つかりませんでした。アイテムを選んで［実行］してください。', 'warn');
+    } else {
+      run();
+    }
+    if (shared.unknown && shared.unknown.length > 0) {
+      addStatus('共有リンクのうち、見つからなかったアイテムがあります：' + shared.unknown.join('、'), 'warn');
+    }
   }
 
   function scrollToResults() {
@@ -628,6 +750,8 @@
     els.clearAllButton = document.getElementById('clear-all-button');
     els.resultStatus = document.getElementById('result-status');
     els.results = document.getElementById('results');
+    els.shareButton = document.getElementById('share-button');
+    els.shareTip = document.getElementById('share-tip');
 
     data = window.MHW_DATA;
     logic = window.MHWLogic;
@@ -643,11 +767,15 @@
 
     try {
       loadState();
+      var shared = readSharedSelection();
       renderItemSelect();
       renderPriority();
       setStatus('［実行］を押すと、ここに結果が表示されます。', 'info');
       els.runButton.addEventListener('click', run);
       if (els.clearAllButton) els.clearAllButton.addEventListener('click', clearAll);
+      if (els.shareButton) els.shareButton.addEventListener('click', onShareClick);
+      // 共有リンクで開いたときは、そのまま実行して結果を見せる
+      if (shared) reportSharedSelection(shared);
     } catch (e) {
       showError('画面の初期化中にエラーが発生しました：' + (e && e.message ? e.message : e));
     }

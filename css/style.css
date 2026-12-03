@@ -345,6 +345,111 @@ h2 {
   padding: 12px 16px;
 }
 
+/* 実行ボタンは中央のまま、共有ボタンはその右に置く（出たり消えたりしても実行ボタンが動かない） */
+.run-row {
+  position: relative;
+  max-width: 360px;
+  margin: 0 auto;
+}
+
+.share-wrap {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 10px);
+  transform: translateY(-50%);
+}
+
+.share-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+}
+
+.share-button[hidden] {
+  display: none;
+}
+
+.share-icon {
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.share-icon line {
+  fill: none;
+}
+
+/* 「リンクをコピーしました」の吹き出し（共有ボタンの上。右端をボタンにそろえて画面からはみ出さない） */
+.share-tip {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 10px);
+  z-index: 5;
+  padding: 6px 12px;
+  border-radius: 6px;
+  background: #333;
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: bold;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.15s, transform 0.15s;
+}
+
+.share-tip::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  right: 17px;
+  border: 7px solid transparent;
+  border-top-color: #333;
+}
+
+.share-tip.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+.share-tip.is-error {
+  background: var(--warn-text);
+}
+
+.share-tip.is-error::after {
+  border-top-color: var(--warn-text);
+}
+
+.share-tip[hidden] {
+  display: none;
+}
+
+/* 狭い画面では実行ボタンと共有ボタンを横並びにして、はみ出さないようにする */
+@media (max-width: 560px) {
+  .run-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .run-row .btn-run {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .share-wrap {
+    position: relative;
+    top: auto;
+    left: auto;
+    transform: none;
+    flex: 0 0 auto;
+  }
+}
+
 /* 休憩タイマー（ウィンドウの中身） */
 .timer-count {
   min-height: 1.2em;

@@ -387,6 +387,67 @@
     eq(L.evaluatePatterns(DATA, [K(SUNA, '薬草')], [])[0].fields[0].items[0].name, '薬草');
   });
 
+  // ---------- 共有URL ----------
+  function firstName(field) { return DATA.items[field][0].name; }
+  function secondName(field) { return DATA.items[field][1].name; }
+
+  test('share: 選択なしは空文字', function () {
+    eq(L.buildShareQuery(DATA, [], []), '');
+  });
+
+  test('share: フィールド順に品目名を並べ、末尾の空は省略・途中の空は残す', function () {
+    var q = L.buildShareQuery(DATA, [K(ABURA, firstName(ABURA)), K(SUNA, secondName(SUNA))], []);
+    eq(q, 'i=' + encodeURIComponent(secondName(SUNA)) + ',,' + encodeURIComponent(firstName(ABURA)));
+  });
+
+  test('share: 優先アイテムは p に入る（選択に無い優先は入らない）', function () {
+    var q = L.buildShareQuery(DATA, [K(SUNA, '薬草')], ['薬草', 'ハチミツ']);
+    eq(q, 'i=' + encodeURIComponent('薬草') + '&p=' + encodeURIComponent('薬草'));
+  });
+
+  test('share: 作ったクエリを読み戻すと同じ選択になる（往復）', function () {
+    var sel = DATA.fields.map(function (f) { return K(f, secondName(f)); });
+    var pri = [secondName(SUNA), secondName(RYU)];
+    var q = L.buildShareQuery(DATA, sel, pri);
+    var back = L.parseShareQuery(DATA, '?' + q);
+    var clean = L.sanitizeSelection(DATA, sel, pri);
+    eq(back.selected, clean.selected);
+    eq(back.priority, clean.priority);
+    eq(back.unknown, []);
+  });
+
+  test('share: i が無いクエリは null（通常のアクセス）', function () {
+    eq(L.parseShareQuery(DATA, ''), null);
+    eq(L.parseShareQuery(DATA, '?v=123'), null);
+  });
+
+  test('share: 存在しない品目名は unknown に入り、残りは復元する', function () {
+    var q = '?i=' + encodeURIComponent('存在しない草') + ',' + encodeURIComponent(firstName(AKA));
+    var r = L.parseShareQuery(DATA, q);
+    eq(r.selected, [K(AKA, firstName(AKA))]);
+    eq(r.unknown, ['存在しない草']);
+  });
+
+  test('share: フィールド数より多い指定・壊れたエンコードは unknown', function () {
+    var r = L.parseShareQuery(DATA, '?i=,,,,,' + encodeURIComponent('薬草') + '&x=1');
+    eq(r.selected, []);
+    eq(r.unknown, ['薬草']);
+    var r2 = L.parseShareQuery(DATA, '?i=%E0%A4%A');
+    eq(r2.selected, []);
+    eq(r2.unknown.length, 1);
+  });
+
+  test('share: 選んでいない品目の優先は捨てる', function () {
+    var r = L.parseShareQuery(DATA, '?i=' + encodeURIComponent('薬草') + '&p=' + encodeURIComponent('ハチミツ') + ',' + encodeURIComponent('薬草'));
+    eq(r.selected, [K(SUNA, '薬草')]);
+    eq(r.priority, ['薬草']);
+  });
+
+  test('share: 他のパラメータと並んでいても読める', function () {
+    var r = L.parseShareQuery(DATA, '?utm=x&i=' + encodeURIComponent('薬草') + '&v=2');
+    eq(r.selected, [K(SUNA, '薬草')]);
+  });
+
   // ---------- 実行 ----------
   var lines = [];
   var passed = 0, failed = 0;
