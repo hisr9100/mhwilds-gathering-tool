@@ -448,6 +448,50 @@
     eq(r.selected, [K(SUNA, '薬草')]);
   });
 
+  // ---------- 空いているフィールドのおすすめ ----------
+  test('bestItemsInField: その環境で★が最も高い品目を返す（同点はすべて、data 順）', function () {
+    var r = L.bestItemsInField(DATA, RYU, HOU);
+    eq(r.stars, 3);
+    eq(r.starsText, '★3');
+    eq(r.items.map(function (i) { return i.name; }), ['ハチミツ', 'にが虫の苦汁', '光蟲の発光素', 'ドキドキノコ', '龍殺しの実']);
+    eq(r.items[0].image, 'images/items/ハチミツ.png');
+  });
+  test('bestItemsInField: 1件だけ最高のとき', function () {
+    var r = L.bestItemsInField(DATA, AKA, IJO);
+    eq(r.stars, 3);
+    eq(r.items.map(function (i) { return i.name; }), ['ハチミツ']);
+  });
+  test('bestItemsInField: 不明（null）は対象外。★が分かる品目が無ければ null', function () {
+    var data = clone(DATA);
+    data.items[SUNA] = [
+      { name: 'A', stars: { '豊穣期': null, '荒廃期': 1, '異常気象': null } },
+      { name: 'B', stars: { '豊穣期': null, '荒廃期': 0.5 } }
+    ];
+    eq(L.bestItemsInField(data, SUNA, HOU), null);
+    eq(L.bestItemsInField(data, SUNA, IJO), null);
+    eq(L.bestItemsInField(data, SUNA, KOU).items.map(function (i) { return i.name; }), ['A']);
+    eq(L.bestItemsInField(data, SUNA, null), null);
+    eq(L.bestItemsInField(data, '無いフィールド', HOU), null);
+  });
+  test('evaluatePatterns: 選択のないフィールドだけ suggestion が付き、★合計には入らない', function () {
+    var r = L.evaluatePatterns(DATA, [K(SUNA, '薬草')], []);
+    r.forEach(function (p) {
+      eq(p.fields[0].suggestion, null, '選択のあるフィールドには付かない');
+      p.fields.slice(1).forEach(function (f) {
+        var expected = L.bestItemsInField(DATA, f.field, f.env);
+        eq(f.suggestion, expected, f.field);
+        ok(f.suggestion !== null, f.field + ' におすすめがない');
+      });
+      eq(p.totalScore, L.starValue(p.fields[0].items[0].stars), '★合計は選択品目だけ');
+    });
+  });
+  test('evaluatePatterns: suggestion を書き換えても元データに影響しない', function () {
+    var r = L.evaluatePatterns(DATA, [K(SUNA, '薬草')], []);
+    r[0].fields[1].suggestion.items[0].name = 'X';
+    var again = L.evaluatePatterns(DATA, [K(SUNA, '薬草')], []);
+    ok(again[0].fields[1].suggestion.items[0].name !== 'X');
+  });
+
   // ---------- 実行 ----------
   var lines = [];
   var passed = 0, failed = 0;

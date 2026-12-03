@@ -210,6 +210,25 @@
     return { selected: sel.selected, priority: sel.priority, unknown: unknown };
   }
 
+  // フィールド field の環境 env で★が最も高い品目（同点はすべて、data の並び順）。
+  // 選択のないフィールドの「おすすめ」に使う。★が分かる品目が無いときは null。
+  // 戻り値: { stars, starsText, items: [{ name, image, unconfirmed }] }
+  function bestItemsInField(data, field, env) {
+    const list = (data && data.items && Array.isArray(data.items[field])) ? data.items[field] : [];
+    if (env === null || env === undefined) { return null; }
+    let best = 0;
+    let items = [];
+    list.forEach(function (item) {
+      if (!item || !item.stars || !Object.prototype.hasOwnProperty.call(item.stars, env)) { return; }
+      const v = starValue(item.stars[env]);
+      if (v <= 0 || v < best) { return; }
+      if (v > best) { best = v; items = []; }
+      items.push({ name: item.name, image: item.image || null, unconfirmed: item.unconfirmed === true });
+    });
+    if (items.length === 0) { return null; }
+    return { stars: best, starsText: formatStars(best), items: items };
+  }
+
   function evaluatePatterns(data, selectedKeys, priorityNames) {
     const index = buildItemIndex(data);
     const sel = sanitizeWithIndex(index, selectedKeys, priorityNames);
@@ -255,7 +274,9 @@
           env: env,
           envLabel: env === null ? '' : envLabel(data, field, env),
           minutes: minutes,
-          items: items
+          items: items,
+          // 選択のないフィールドだけ、その環境で★が最も高い品目を添える（★合計・順位には含めない）
+          suggestion: items.length === 0 ? bestItemsInField(data, field, env) : null
         };
       });
       return {
@@ -292,6 +313,7 @@
     envLabel: envLabel,
     getRestPatterns: getRestPatterns,
     evaluatePatterns: evaluatePatterns,
+    bestItemsInField: bestItemsInField,
     sanitizeSelection: sanitizeSelection,
     priorityCandidates: priorityCandidates,
     buildShareQuery: buildShareQuery,

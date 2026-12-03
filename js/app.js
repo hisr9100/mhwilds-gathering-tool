@@ -376,11 +376,40 @@
     setStatus('選択が変更されました。再度［実行］してください。', 'warn');
   }
 
-  function buildItemsCell(items) {
+  // 選択のないフィールドに添える「おすすめ」（その環境で★が最も高い品目。★合計には入らない）
+  function buildSuggestion(suggestion) {
+    var box = el('div', 'suggestion');
+    var label = el('span', 'suggestion-label');
+    label.appendChild(el('span', null, 'おすすめ'));
+    label.appendChild(el('span', 'suggestion-stars', suggestion.starsText));
+    box.appendChild(label);
+    var ul = el('ul', 'suggestion-items');
+    suggestion.items.forEach(function (it) {
+      var li = el('li', 'suggestion-item');
+      if (it.image) {
+        var icon = buildItemImage({ image: it.image });
+        icon.classList.add('suggestion-item-img');
+        icon.width = 20;
+        icon.height = 20;
+        li.appendChild(icon);
+      }
+      li.appendChild(el('span', null, it.name));
+      if (it.unconfirmed) li.appendChild(el('span', 'badge badge-warn', '要確認'));
+      ul.appendChild(li);
+    });
+    box.appendChild(ul);
+    return box;
+  }
+
+  function buildItemsCell(items, suggestion) {
     var td = el('td', 'col-items');
     td.setAttribute('data-label', '選択したアイテム');
     if (!items || items.length === 0) {
-      td.appendChild(el('span', 'empty', '—'));
+      if (suggestion && suggestion.items && suggestion.items.length > 0) {
+        td.appendChild(buildSuggestion(suggestion));
+      } else {
+        td.appendChild(el('span', 'empty', '—'));
+      }
       return td;
     }
     var ul = el('ul', 'result-items');
@@ -461,7 +490,7 @@
       tdEnv.appendChild(envWrap);
       tr.appendChild(tdEnv);
 
-      tr.appendChild(buildItemsCell(f.items));
+      tr.appendChild(buildItemsCell(f.items, f.suggestion));
       tbody.appendChild(tr);
     });
     table.appendChild(tbody);

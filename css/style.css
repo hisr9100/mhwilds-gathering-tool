@@ -977,6 +977,51 @@ h2 {
   color: var(--dim);
 }
 
+/* 選択のないフィールドの「おすすめ」（★合計に入らないので、選択品目より控えめに出す） */
+.suggestion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.suggestion-label {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 0 6px;
+  border: 1px dashed var(--border);
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+.suggestion-stars {
+  color: var(--accent-dark);
+  font-weight: bold;
+}
+
+.suggestion-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.suggestion-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.suggestion-item .suggestion-item-img {
+  width: 20px;
+  height: 20px;
+}
+
 /* 右下のフロートボタン置き場（上：一番上に戻る、下：休憩タイマー）。
    隙間はページのクリックを妨げない */
 .float-buttons {
@@ -1261,6 +1306,7 @@ h2 {
   }
 
   .result-table td > .result-items,
+  .result-table td > .suggestion,
   .result-table td > .empty {
     flex: 1 1 auto;
     min-width: 0;
